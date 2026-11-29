@@ -13,7 +13,7 @@ Summarize text using TextRank algorithm
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
-import re
+
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -261,8 +261,7 @@ class SentencePreprocessor:
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
-        stop_words_set = set(self._stop_words)
-        return tuple(token for token in tokens if token not in stop_words_set)
+        return tuple(token for token in tokens if token not in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -277,15 +276,34 @@ class SentencePreprocessor:
         if not isinstance(text, str) or not text:
             raise IncorrectArgumentError("Incorrect input value")
 
-        normalized_text = re.sub(r"\s+", " ", text.replace("\n", " ")).strip()
+        normalized_text = " ".join(text.split())
         if not normalized_text:
             raise IncorrectArgumentError("Incorrect input value")
 
-        raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-ZА-ЯЁ])", normalized_text)
-        return tuple(
-            Sentence(sentence_text, idx)
-            for idx, sentence_text in enumerate(raw_sentences)
-        )
+        endings = {".", "!", "?"}
+        sentences: list[Sentence] = []
+        start_idx = 0
+        position = 0
+
+        for idx, char in enumerate(normalized_text):
+            if char in endings:
+                next_idx = idx + 1
+                if next_idx == len(normalized_text) or (
+                    normalized_text[next_idx] == " "
+                    and next_idx + 1 < len(normalized_text)
+                    and normalized_text[next_idx + 1].isupper()
+                ):
+                    chunk = normalized_text[start_idx:next_idx].strip()
+                    if chunk:
+                        sentences.append(Sentence(chunk, position))
+                        position += 1
+                    start_idx = next_idx + 1
+
+        tail = normalized_text[start_idx:].strip()
+        if tail:
+            sentences.append(Sentence(tail, position))
+
+        return tuple(sentences)
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
         Splits the provided text into sentences and preprocesses them.
@@ -326,6 +344,9 @@ class SentenceEncoder:
         """
         Initializes the sentence encoder.
         """
+        self._word2id: dict[str, int] = {}
+        self._id2word: dict[int, str] = {}
+        self.last: int = 1000
 
     def __str__(self) -> str:
         """
@@ -334,6 +355,7 @@ class SentenceEncoder:
         Returns:
             str: String representation of the encoder.
         """
+        return f"SentenceEncoder(vocab_size={len(self._word2id)}, last={self.last})"
 
     def _learn_indices(self, tokens: Sequence[str]) -> None:
         """
@@ -342,6 +364,18 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
+        if (
+            not isinstance(tokens, Sequence)
+            or isinstance(tokens, str)
+            or not all(isinstance(token, str) for token in tokens)
+        ):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for token in tokens:
+            if token not in self._word2id:
+                self._word2id[token] = self.last
+                self._id2word[self.last] = token
+                self.last += 1
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -350,7 +384,18 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
+        if (
+            not isinstance(sentences, Sequence)
+            or isinstance(sentences, str)
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)
+        ):
+            raise IncorrectArgumentError("Incorrect input value")
 
+        for sentence in sentences:
+            preprocessed = sentence.get_preprocessed()
+            self._learn_indices(preprocessed)
+            encoded_tokens = tuple(self._word2id[token] for token in preprocessed)
+            sentence.set_encoded(encoded_tokens)
 
 def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     """
@@ -363,7 +408,23 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     Returns:
         float: Jaccard similarity score between the two sequences.
     """
+    if (
+        not isinstance(sequence, Sequence)
+        or isinstance(sequence, (str, bytes))
+        or not isinstance(other_sequence, Sequence)
+        or isinstance(other_sequence, (str, bytes))
+    ):
+        raise IncorrectArgumentError("Incorrect input value")
 
+    set_first = set(sequence)
+    set_second = set(other_sequence)
+    union = set_first | set_second
+
+    if not union:
+        return 0.0
+
+    intersection = set_first & set_second
+    return len(intersection) / len(union)
 
 class TextGraph:
     """
@@ -378,7 +439,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-
+        self._vertices: list[Sentence] = []
+        self._matrix: list[list[float]] = []
     def __len__(self) -> int:
         """
         Returns the number of sentence vertices in the graph.
@@ -386,7 +448,7 @@ class TextGraph:
         Returns:
             int: Number of vertices.
         """
-
+        return len(self._vertices)
     def __str__(self) -> str:
         """
         Returns a short description of the graph.
@@ -394,7 +456,7 @@ class TextGraph:
         Returns:
             str: Description of the graph.
         """
-
+        return f"TextGraph(vertices={len(self._vertices)})"
     def _add_edge(self, vertex1: Sentence, vertex2: Sentence) -> None:
         """
         Adds an edge between two vertices in the graph.
@@ -403,6 +465,22 @@ class TextGraph:
             vertex1 (Sentence): First vertex.
             vertex2 (Sentence): Second vertex.
         """
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if vertex1 not in self._vertices or vertex2 not in self._vertices:
+            raise TextGraphError("Vertex is not in the graph")
+
+        idx1 = self._vertices.index(vertex1)
+        idx2 = self._vertices.index(vertex2)
+
+        if idx1 == idx2:
+            score = 0.0
+        else:
+            score = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
+
+        self._matrix[idx1][idx2] = score
+        self._matrix[idx2][idx1] = score
 
     def _add_vertex(self, vertex: Sentence) -> None:
         """
@@ -411,6 +489,15 @@ class TextGraph:
         Args:
             vertex (Sentence): Vertex to add to the graph.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if vertex not in self._vertices:
+            self._vertices.append(vertex)
+            new_size = len(self._vertices)
+            for row in self._matrix:
+                row.append(0.0)
+            self._matrix.append([0.0] * new_size)
 
     def build(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -419,6 +506,28 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
+        if (
+            not isinstance(sentences, Sequence)
+            or isinstance(sentences, (str, bytes))
+            or not sentences
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)
+        ):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for sentence in sentences:
+            if not sentence.get_encoded():
+                raise IncorrectArgumentError("Incorrect input value")
+
+        self._vertices = []
+        self._matrix = []
+
+        for sentence in sentences:
+            self._add_vertex(sentence)
+
+        num_vertices = len(self._vertices)
+        for i in range(num_vertices):
+            for j in range(i + 1, num_vertices):
+                self._add_edge(self._vertices[i], self._vertices[j])
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -430,6 +539,14 @@ class TextGraph:
         Returns:
             int: Number of similar vertices.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if vertex not in self._vertices:
+            raise TextGraphError("Vertex is not in the graph")
+
+        idx = self._vertices.index(vertex)
+        return sum(1 for score in self._matrix[idx] if score > 0.0)
 
     def get_vertices(self) -> tuple[Sentence, ...]:
         """
@@ -438,7 +555,7 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Sequence of vertices in the graph.
         """
-
+        return tuple(self._vertices)
     def get_similarity_score(self, vertex1: Sentence, vertex2: Sentence) -> float:
         """
         Returns the similarity score between two vertices.
@@ -450,7 +567,15 @@ class TextGraph:
         Returns:
             float: Similarity score between the two vertices.
         """
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
 
+        if vertex1 not in self._vertices or vertex2 not in self._vertices:
+            raise TextGraphError("Vertex is not in the graph")
+
+        idx1 = self._vertices.index(vertex1)
+        idx2 = self._vertices.index(vertex2)
+        return self._matrix[idx1][idx2]
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest sum of similarity scores.
@@ -461,7 +586,18 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest similarity score sum.
         """
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
 
+        if not self._vertices:
+            raise TextGraphError("Graph is empty")
+
+        scored_vertices = [
+            (sum(self._matrix[idx]), idx, vertex)
+            for idx, vertex in enumerate(self._vertices)
+        ]
+        scored_vertices.sort(key=lambda item: (-item[0], item[1]))
+        return tuple(item[2] for item in scored_vertices[:n])
 
 class NaiveSummarizer:
     """
