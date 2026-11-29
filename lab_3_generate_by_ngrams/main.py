@@ -49,15 +49,17 @@ class TextProcessor:
         if text is None or not isinstance(text, str):
             return None
         tokens = []
-
+        word_chars = []
         for char in text.lower():
             if char.isalpha():
-                tokens.append(char)
+                word_chars.append(char)
             else:
-                if tokens and tokens[-1] != self._end_of_word_token:
+                if word_chars:
+                    tokens.extend(word_chars)
                     tokens.append(self._end_of_word_token)
-            if not tokens:
-                return None
+                    word_chars = []
+        if word_chars:
+            tokens.extend(word_chars)
         return tuple(tokens)
 
 
@@ -243,15 +245,13 @@ class TextProcessor:
         """
         if decoded_corpus is None or not decoded_corpus or not isinstance(decoded_corpus, tuple):
             return None
-        text = ''.join(decoded_corpus)
-        text = text.replace(self._end_of_word_token, ' ')
+        text = ''.join(decoded_corpus).replace(self._end_of_word_token, ' ')
         text = ' '.join(text.split())
         if not text:
             return None
-        text = text[0].upper() + text[1:]
+        text = text.capitalize()
 
-        if text[-1] != '.':
-            text += '.'
+        text += '.'
 
         return text
 

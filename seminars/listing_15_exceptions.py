@@ -166,10 +166,17 @@ def safe_divide(a: float, b: float) -> float:
         - ALWAYS print "Operation finished" using finally.
     """
     # student implementation goes here
+    try:
+        c = a / b
+    except ZeroDivisionError:
+        return float("int")
+    else:
+        return c
+    finally:
+        print("operation finished")
 
-
-# safe_divide(10, 2) → 5.0
-# safe_divide(5, 0) → inf
+safe_divide(10, 2)
+safe_divide(5, 0)
 
 
 # Task 2:
@@ -183,11 +190,18 @@ def get_element(lst: list, index: int) -> int | None:
         - Print args of the exception.
     """
     # student implementation goes here
-
-
-# get_element([1, 2, 3], 1) → 2
-# get_element([1, 2, 3], 10) → None
-# get_element("hello", 0) → None
+    try:
+        print(lst[index])
+    except IndexError as a:
+        print(a.args)
+        return None
+    except TypeError as a:
+        print(a.args)
+        return None
+    
+get_element([1, 2, 3], 1)
+get_element([1, 2, 3], 10)
+get_element("hello", 0)
 
 
 # Task 3:
@@ -198,9 +212,23 @@ class NegativeNumberError(Exception):
         value (int)
         description (str)
     """
-
     # student implementation goes here
 
+
+
+
+
+
+
+
+    
+    def __init__(self, value: int, describtion: str):
+        super().__init__(self, describtion)
+        self.value = value
+        self.describtion = describtion
+
+    def __str__(self):
+        print(f"The (self.value) is a negativ.e (self.describtion)")
 
 def square_number(n: int) -> int:
     """
@@ -209,10 +237,14 @@ def square_number(n: int) -> int:
     Raise NegativeNumberError if n < 0.
     """
     # student implementation goes here
+    try:
+        if n < 0:
+            raise NegativeNumberError(n, "N is negative")
+    except NegativeNumberError:
+        print()
 
-
-# square_number(5) → 25
-# square_number(-3) → raises NegativeNumberError
+square_number(5) 
+square_number(-3)
 
 
 # Task 4:
@@ -226,6 +258,16 @@ def safe_open_file(filename: str) -> str:
         - ALWAYS close the file in finally.
     """
     # student implementation goes here
+    f = None
+    try:
+        file = open(filename, "r")
+    except FileNotFoundError:
+        return "File not found"
+    else:
+        return f.read()
+    finally:
+        if f is not None:
+            f.close()
 
 
 # Task 5:
@@ -238,11 +280,15 @@ def convert_to_int(item: Any) -> int:
         - Print exception args.
     """
     # student implementation goes here
-
-
-# convert_to_int("123") → 123
-# convert_to_int("abc") → None
-# convert_to_int(None) → None
+    try:
+        return int(item)
+    except (ValueError, TypeError) as e:
+        print(e.args)
+        return None
+    
+convert_to_int("123")
+convert_to_int("abc")
+convert_to_int(None) 
 
 
 def main() -> None:
