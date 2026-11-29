@@ -250,7 +250,7 @@ class TextProcessor:
         if not text:
             return None
         text = text.capitalize()
-
+        
         text += '.'
 
         return text
