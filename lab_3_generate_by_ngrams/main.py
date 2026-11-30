@@ -468,6 +468,30 @@ class NGramLanguageModel:
 
         return next_tokens_freq
 
+    def find_non_deterministic_contexts(self, max_gap=0.1, min_candidates=2):
+        if (
+            not isinstance(max_gap, (int, float))
+            or not 0 <= max_gap <= 1
+            or not isinstance(min_candidates, int)
+            or min_candidates < 2
+        ):
+            return None
+
+        by_context = {}
+        for n_gram, probability in self._n_gram_frequencies.items():
+            by_context.setdefault(
+                n_gram[:-1], []).append((n_gram[-1], probability))
+
+        result = {}
+        for context, candidates in by_context.items():
+            if len(candidates) < min_candidates:
+                continue
+            candidates.sort(key=lambda pair: (-pair[1], pair[0]))
+            if candidates[0][1] - candidates[1][1] <= max_gap:
+                result[context] = candidates
+
+        return result
+
     def _extract_n_grams(
         self, encoded_corpus: tuple[int, ...]
     ) -> tuple[tuple[int, ...], ...] | None:
