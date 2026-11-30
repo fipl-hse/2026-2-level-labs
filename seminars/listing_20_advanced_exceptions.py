@@ -7,7 +7,7 @@ Advanced Exception Handling: system exceptions, resilient console programs,
 finally and return, Railway Oriented Programming, exception-handling decorators.
 """
 
-# pylint: disable=broad-exception-caught, return-in-finally, lost-exception, consider-using-with, unused-argument
+# pylint: disable=broad-exception-caught, return-in-finally, lost-exception, consider-using-with, unused-argument, too-few-public-methods
 
 import sys
 from functools import wraps
