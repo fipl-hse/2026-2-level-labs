@@ -7,6 +7,9 @@ Advanced Exception Handling: system exceptions, resilient console programs,
 finally and return, Railway Oriented Programming, exception-handling decorators.
 """
 
+# pylint: disable=broad-exception-caught, return-in-finally, lost-exception, consider-using-with, unused-argument
+
+import sys
 from functools import wraps
 from typing import Any, Callable
 
@@ -27,25 +30,21 @@ from typing import Any, Callable
 # EOFError is an ordinary Exception, despite being relevant to console input.
 
 
-def demonstrate_system_exceptions() -> None:
-    """
-    Simulate termination signals without stopping the seminar.
-
-    Returns:
-        None: None
-    """
-    for error in (ValueError("bad input"), KeyboardInterrupt(), SystemExit(2), EOFError()):
-        try:
-            raise error
-        except Exception as caught:
-            print("Ordinary exception:", type(caught).__name__)
-        except KeyboardInterrupt:
-            print("Interrupted by user")
-        except SystemExit as caught:
-            print("Exit code:", caught.code)
+# An ordinary exception is caught by except Exception.
+try:
+    int("abc")
+except Exception as error:
+    print("Ordinary exception:", type(error).__name__)
 
 
-demonstrate_system_exceptions()
+# SystemExit bypasses except Exception.
+try:
+    try:
+        sys.exit(2)
+    except Exception:
+        print("This handler is not reached")
+except SystemExit as error:
+    print("SystemExit reached the outer handler:", error.code)
 
 
 # 2. A long-running console application
@@ -93,22 +92,24 @@ def calculator_v2() -> None:
 
 def calculator_v3() -> None:
     """
-    Anti-example: even Ctrl+C is caught by BaseException.
+    Demonstrate why a bare except is dangerous.
 
     Returns:
         None: None
     """
     while True:
         try:
-            raw = input("Integer (or quit): ")
+            raw = input("Integer (quit or exit): ")
             if raw == "quit":
                 break
+            if raw == "exit":
+                sys.exit(0)
             print(100 / int(raw))
-        except BaseException as error:
-            print("Caught:", type(error).__name__, error)
+        except:  # pylint: disable=bare-except
+            print("Caught an exception")
 
 
-# calculator_v3()  # Use quit to exit; EOF may cause repeated errors.
+# calculator_v3()
 
 
 def calculator_v4() -> None:
@@ -128,8 +129,7 @@ def calculator_v4() -> None:
             print("Expected an integer")
         except ZeroDivisionError:
             print("Zero is not allowed")
-        except (KeyboardInterrupt, EOFError):
-            print("\nGoodbye!")
+        except EOFError:
             break
 
 
@@ -194,96 +194,181 @@ print(read_file(__file__)[:80])
 
 # 4. Railway Oriented Programming (ROP)
 #
-#                 parse       validate       calculate
-# Success -------->[ ]---------->[ ]---------->[ ]------> value
-#                   |             |             |
-# Failure ----------+-------------+-------------+------> None
-#
-# Each step returns a value or None to signal an expected failure.
-# Once a step returns None, subsequent steps are skipped.
+# Success ----> parse ----> validate ----> calculate ----> Result.OK
+#                 |            |               |
+# Failure --------+------------+---------------+--------> Result.FAIL
+# Each step returns a status and data. Failed results bypass later steps.
+# On failure, data contains an explanatory message, not a successful value.
 
 
-def parse_integer(raw: str) -> int | None:
+class Result:
     """
-    Convert expected conversion errors into None.
+    Represent the status and data of an operation.
+    """
+
+    OK = "ok"
+    FAIL = "fail"
+
+    def __init__(self, status: str, data: Any) -> None:
+        """
+        Store an operation result.
+
+        Args:
+            status (str): Result.OK or Result.FAIL
+            data (Any): Successful value or error message
+
+        Returns:
+            None: None
+        """
+        self.status = status
+        self.data = data
+
+
+def parse_integer(raw: str) -> Result:
+    """
+    Convert a string to an integer.
 
     Args:
         raw (str): String to convert
 
     Returns:
-        int | None: Converted integer or None if conversion fails
+        Result: Integer or conversion error message
     """
     try:
-        return int(raw)
+        return Result(Result.OK, int(raw))
     except ValueError:
-        return None
+        return Result(Result.FAIL, "Expected an integer")
 
 
-print(parse_integer("4"))
-print(parse_integer("abc"))
+print(parse_integer("4").data)
+print(parse_integer("abc").data)
 
 
-def require_positive(number: int) -> int | None:
+def require_positive(number: int) -> Result:
     """
-    Reject non-positive numbers.
+    Validate a positive integer.
 
     Args:
         number (int): Integer to validate
 
     Returns:
-        int | None: Original integer if positive, otherwise None
+        Result: Original integer or validation error message
     """
     if number <= 0:
-        return None
-    return number
+        return Result(Result.FAIL, "Expected a positive number")
+    return Result(Result.OK, number)
 
 
-print(require_positive(4))
-print(require_positive(0))
+print(require_positive(4).data)
+print(require_positive(0).data)
 
 
-def reciprocal(number: int) -> float:
+def reciprocal(number: int) -> Result:
     """
-    Calculate the reciprocal of a validated positive number.
+    Calculate the reciprocal of a validated positive integer.
 
     Args:
         number (int): Positive integer
 
     Returns:
-        float: Reciprocal of the number
+        Result: Successful reciprocal
     """
-    return 1 / number
+    return Result(Result.OK, 1 / number)
 
 
-print(reciprocal(4))
+print(reciprocal(4).data)
 
 
-def pipeline(raw: str) -> float | None:
+def pipeline(raw: str) -> Result:
     """
-    Compose operations using explicit checks.
+    Compose operations using explicit status checks.
 
     Args:
         raw (str): String to process
 
     Returns:
-        float | None: Calculated reciprocal or None on expected failure
+        Result: Reciprocal or the first failure with its message
     """
-    number = parse_integer(raw)
-    if number is None:
-        return None
-    number = require_positive(number)
-    if number is None:
-        return None
-    return reciprocal(number)
+    result = parse_integer(raw)
+    if result.status == Result.FAIL:
+        return result
+    result = require_positive(result.data)
+    if result.status == Result.FAIL:
+        return result
+    return reciprocal(result.data)
 
 
-print(pipeline("4"))
-print(pipeline("abc"))
-print(pipeline("0"))
-print(pipeline("-5"))
+for example in ("4", "abc", "0", "-5"):
+    outcome = pipeline(example)
+    print(outcome.status, outcome.data)
 
 
-# 5. Exception-handling decorators
+# 5. Exceptions as information flow
+
+
+class InvalidScoreError(Exception):
+    """
+    Carry the student identifier and invalid score to the caller.
+    """
+
+    def __init__(self, student_id: int, score: int) -> None:
+        """
+        Store information about an invalid score.
+
+        Args:
+            student_id (int): Student identifier
+            score (int): Invalid score
+
+        Returns:
+            None: None
+        """
+        super().__init__("Score must be between 0 and 100")
+        self.student_id = student_id
+        self.score = score
+
+
+def validate_score(student_id: int, score: int) -> int:
+    """
+    Validate a student score at the lowest level.
+
+    Args:
+        student_id (int): Student identifier
+        score (int): Score to validate
+
+    Returns:
+        int: Valid score
+    """
+    if not 0 <= score <= 100:
+        raise InvalidScoreError(student_id, score)
+    return score
+
+
+print(validate_score(7, 80))
+
+
+def calculate_grade(student_id: int, score: int) -> str:
+    """
+    Calculate a grade without handling validation errors.
+
+    Args:
+        student_id (int): Student identifier
+        score (int): Student score
+
+    Returns:
+        str: Grade for a valid score
+    """
+    return "pass" if validate_score(student_id, score) >= 50 else "fail"
+
+
+print(calculate_grade(7, 80))
+
+try:
+    print(calculate_grade(7, 120))
+except InvalidScoreError as error:
+    print(f"Student {error.student_id}: invalid score {error.score}. {error}")
+
+
+# 6. Exception-handling decorators
 #
 # @decorator
 # def function(...): ...
@@ -407,8 +492,6 @@ def word_counter_console() -> None:
 
 
 # Task 3:
-
-
 def save_text(filename: str, text: str) -> int:
     """
     Write text to a file and return the number of characters written.
@@ -431,33 +514,33 @@ def save_text(filename: str, text: str) -> int:
 
 
 # Task 4:
-def parse_tokens(raw: str) -> list[str] | None:
+def parse_tokens(raw: str) -> Result:
     """
-    Split text into tokens; return None if there are none.
+    Split text into tokens; return a failure if there are none.
 
     Args:
         raw (str): Text to split
 
     Returns:
-        list[str] | None: Tokens or None if the text is empty
+        Result: Tokens or an error message for empty text
     """
     # student implementation goes here
 
 
-def filter_tokens(tokens: list[str]) -> list[str] | None:
+def filter_tokens(tokens: list[str]) -> Result:
     """
-    Keep alphabetic tokens only; return None if none remain.
+    Keep alphabetic tokens only; return a failure if none remain.
 
     Args:
         tokens (list[str]): Tokens to filter
 
     Returns:
-        list[str] | None: Alphabetic tokens or None if none remain
+        Result: Alphabetic tokens or an error message
     """
     # student implementation goes here
 
 
-def count_tokens(tokens: list[str]) -> int:
+def count_tokens(tokens: list[str]) -> Result:
     """
     Return the number of remaining tokens.
 
@@ -465,12 +548,12 @@ def count_tokens(tokens: list[str]) -> int:
         tokens (list[str]): Tokens to count
 
     Returns:
-        int: Number of tokens
+        Result: Successful number of tokens
     """
     # student implementation goes here
 
 
-def analyze_text(raw: str) -> int | None:
+def analyze_text(raw: str) -> Result:
     """
     Compose the three steps using explicit checks.
 
@@ -478,25 +561,46 @@ def analyze_text(raw: str) -> int | None:
         raw (str): Text to analyze
 
     Returns:
-        int | None: Number of alphabetic tokens or None on expected failure
+        Result: Number of alphabetic tokens or the first failure
 
     Requirements:
         - Split text into tokens.
         - Remove tokens containing non-alphabetic characters.
         - Count remaining tokens.
-        - Return None if parsing or filtering produces no tokens.
-        - Use explicit None checks and return early after a failure.
+        - Return Result.FAIL with a meaningful message if parsing or filtering fails.
+        - Use explicit status checks and return the original failed Result early.
     """
     # student implementation goes here
 
 
-# analyze_text('hello world') -> 2
-# analyze_text('hello 123 world') -> 2
-# analyze_text('123 456') -> None
-# analyze_text('') -> None
+# analyze_text('hello world') -> Result.OK, data=2
+# analyze_text('hello 123 world') -> Result.OK, data=2
+# analyze_text('123 456') -> Result.FAIL, data='No alphabetic tokens'
+# analyze_text('') -> Result.FAIL, data='Empty text'
 
 
 # Task 5:
+def get_token(tokens: list[str], index: int) -> str:
+    """
+    Return a token or raise a custom exception with context.
+
+    Args:
+        tokens (list[str]): Available tokens
+        index (int): Requested index
+
+    Returns:
+        str: Requested token
+
+    Requirements:
+        - Define TokenIndexError with index and token_count attributes.
+        - Reject negative indices and indices outside the list.
+        - Raise TokenIndexError instead of reporting the error here.
+        - Write a caller that catches TokenIndexError and prints both attributes.
+    """
+    # student implementation goes here
+
+
+# Task 6:
 def handle_console_errors(function: Callable[..., None]) -> Callable[..., int]:
     """
     Implement a decorator for a console entrypoint.
@@ -512,7 +616,7 @@ def handle_console_errors(function: Callable[..., None]) -> Callable[..., int]:
         - Call the original function exactly once.
         - Return 0 on success.
         - Catch ValueError: print the error and return 1.
-        - Catch KeyboardInterrupt: print 'Interrupted by user' and return 1.
+        - Let KeyboardInterrupt and SystemExit propagate.
         - Print 'Console tool finished' using finally.
         - Let other exceptions propagate.
     """
