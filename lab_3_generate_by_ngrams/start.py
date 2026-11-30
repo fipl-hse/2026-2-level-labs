@@ -4,11 +4,7 @@ Generation by NGrams starter
 
 # pylint:disable=too-many-locals, unused-import, unused-variable
 
-from main import (
-    GreedyTextGenerator,
-    NGramLanguageModel,
-    TextProcessor,
-)
+from lab_3_generate_by_ngrams.main import GreedyTextGenerator, NGramLanguageModel, TextProcessor
 
 
 def main() -> None:
@@ -18,7 +14,7 @@ def main() -> None:
     In any case returns, None is returned
     """
     with open(
-        r"C:\Users\Никита\labs\2026-2-level-labs\lab_3_generate_by_ngrams\assets\Harry_Potter.txt", "r", encoding="utf-8"
+        "./lab_3_generate_by_ngrams/assets/Harry_Potter.txt", "r", encoding="utf-8"
     ) as text_file:
         text = text_file.read()
 
