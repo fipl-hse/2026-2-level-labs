@@ -11,6 +11,7 @@ from lab_4_summarization_textrank.main import (
     SentenceEncoder,
     SentencePreprocessor,
     TextGraph,
+    TextRankSummarizer,
 )
 
 
@@ -29,6 +30,10 @@ def main() -> None:
     ) as text_file:
         text = text_file.read()
 
+    print("Original text:")
+    print(text)
+    print("\n" + "=" * 60)
+
     with open(
         package_dir / "assets" / "stop_words.txt",
         "r",
@@ -46,10 +51,21 @@ def main() -> None:
     graph = TextGraph()
     graph.build(sentences)
 
-    summarizer = NaiveSummarizer(graph)
-    result = summarizer.summarize(5)
+    naive_summarizer = NaiveSummarizer(graph)
 
-    print(result)
+    text_rank_summarizer = TextRankSummarizer(graph)
+    text_rank_summarizer.train()
+
+    summarizers = (
+        ("NaiveSummarizer", naive_summarizer),
+        ("TextRankSummarizer", text_rank_summarizer),
+    )
+
+    for name, summarizer in summarizers:
+        print(f"\n{name}:")
+        result = summarizer.summarize(min(5, len(graph)))
+        print(result)
+
     assert result
 
 
