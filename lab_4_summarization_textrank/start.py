@@ -4,6 +4,12 @@ TextRank summarizer starter
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
 
+from lab_4_summarization_textrank.main import (
+    Sentence,
+    SentenceEncoder,
+    SentencePreprocessor,
+)
+
 
 def main() -> None:
     """
@@ -19,8 +25,19 @@ def main() -> None:
         "lab_4_summarization_textrank/assets/stop_words.txt", "r", encoding="utf-8"
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
-    result = None
-    assert result
+    # result = None
+
+    sentence_preprocessor = SentencePreprocessor(stop_words, punctuation=('.', ',', '!', '?'))
+    sentences = sentence_preprocessor.get_sentences(text)
+    sentence_encoder = SentenceEncoder()
+    sentence_encoder.encode_sentences(sentences)
+    print(sentence_preprocessor)
+    print(sentences)
+    print(sentence_encoder)
+
+
+    # assert result
+    # print(result)
 
 
 if __name__ == "__main__":
