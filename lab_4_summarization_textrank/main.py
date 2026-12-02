@@ -594,6 +594,8 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
         return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
