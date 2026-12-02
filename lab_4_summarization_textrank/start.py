@@ -38,15 +38,8 @@ def main() -> None:
     graph.build(sentences)
 
     n_sentences = min(5, len(graph))
-
-    naive_summarizer = NaiveSummarizer(graph)
-    text_rank_summarizer = TextRankSummarizer(graph)
-    text_rank_summarizer.train()
-
-    for summarizer in (naive_summarizer, text_rank_summarizer):
-        summarizer.summarize(n_sentences)
-
-    result = text_rank_summarizer.summarize(n_sentences)
+    summarizer = NaiveSummarizer(graph)
+    result = summarizer.summarize(n_sentences)
     assert result
 
 
