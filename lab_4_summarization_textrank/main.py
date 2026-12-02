@@ -26,46 +26,6 @@ class TextGraphError(IncorrectArgumentError):
     """Raised when an invalid graph operation or vertex lookup occurs."""
 
 
-
-def check_sequence(user_input: Any, elements_type: type, can_be_empty: bool) -> bool:
-    """
-    Checks the type of an object and its elements.
-
-    Args:
-        user_input (Any): Object to check.
-        elements_type (type): Required type of its elements.
-        can_be_empty (bool): Whether the sequence can be empty.
-
-    Returns:
-        bool: True if the object is a valid sequence, otherwise False.
-    """
-    if not isinstance(user_input, Sequence):
-        return False
-
-    if not can_be_empty and len(user_input) == 0:
-        return False
-
-    return all(type(element) is elements_type for element in user_input)
-
-
-
-def check_dict(user_input: dict, key_type: type, value_type: type, can_be_empty: bool) -> bool:
-    """
-    Checks whether an object is a dictionary with keys and values of specified types.
-
-    Args:
-        user_input (dict): Object to check.
-        key_type (type): Required type of dictionary keys.
-        value_type (type): Required type of dictionary values.
-        can_be_empty (bool): Whether the dictionary can be empty.
-
-    Returns:
-        bool: True if the object is a valid dictionary, otherwise False.
-    """
-
-
-
-
 class Sentence:
     """
     An abstraction over a real-world sentence.
@@ -139,10 +99,7 @@ class Sentence:
         Returns:
             int: Position of the sentence.
         """
-        if not check_sequence(encoded_sentence, int, True):
-            raise IncorrectArgumentError("Incorrect input value")
 
-        self._encoded = tuple(encoded_sentence)
 
 
     def get_preprocessed(self) -> PreprocessedSentence:
@@ -153,19 +110,6 @@ class Sentence:
             PreprocessedSentence: Preprocessed sequence of tokens.
         """
         return self._preprocessed
-
-
-    def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None:
-        """
-        Sets the preprocessed representation of the sentence.
-
-        Args:
-            preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
-        """
-        if not check_sequence(preprocessed_sentence, str, True):
-            raise IncorrectArgumentError("Incorrect input value")
-
-        self._preprocessed = tuple(preprocessed_sentence)
 
 
     def get_position(self) -> int:
@@ -194,6 +138,14 @@ class Sentence:
         Args:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
+        if (
+            not isinstance(encoded_sentence, Sequence)
+            or isinstance(encoded_sentence, str)
+            or any(type(token) is not int for token in encoded_sentence)
+            ):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        self._encoded = tuple(encoded_sentence)
 
     def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None:
         """
@@ -202,6 +154,12 @@ class Sentence:
         Args:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
+        if (not isinstance(preprocessed_sentence, Sequence)
+                or isinstance(preprocessed_sentence, str)
+                or any(type(token) is not str for token in preprocessed_sentence)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        self._preprocessed = tuple(preprocessed_sentence)
 
 
 class SentencePreprocessor:
@@ -221,10 +179,13 @@ class SentencePreprocessor:
             stop_words (Sequence[str]): Insignificant words to remove from tokens.
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
-        if not check_sequence(stop_words, str, True):
-            raise IncorrectArgumentError("Incorrect input value")
-
-        if not check_sequence(punctuation, str, True):
+        if (not isinstance(stop_words, Sequence)
+            or isinstance(stop_words, str)
+            or any(type(word) is not str for word in stop_words)
+            or (not isinstance(punctuation, Sequence)
+            or isinstance(punctuation, str)
+            or any(type(symbol) is not str for symbol in punctuation))
+            ):
             raise IncorrectArgumentError("Incorrect input value")
 
         self._stop_words = tuple(stop_words)
@@ -237,6 +198,11 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
+        return (
+            f"SentencePreprocessor("
+            f"stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
+        )
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -265,6 +231,12 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
+        if (not isinstance(sentences, Sequence) or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for sentence in sentences:
+            sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
+
 
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -276,6 +248,10 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
+        if (not isinstance(tokens, Sequence) or any(type(token) is not str for token in tokens)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        return tuple(token for token in tokens if token not in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -296,8 +272,8 @@ class SentencePreprocessor:
 
         for i in range(len(text) - 2):
             if (text[i] in ".!?" and text[i + 1] == " " and text[i + 2].isupper()):
-            parts.append(text[start:i + 1])
-            start = i + 2
+                parts.append(text[start:i + 1])
+                start = i + 2
 
         if text[start:]:
             parts.append(text[start:])
@@ -315,6 +291,10 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
+        sentences = self._split_by_sentence(text)
+        self._preprocess_sentences(sentences)
+
+        return sentences
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
@@ -326,7 +306,9 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
+        tokens = self._clean_and_tokenize(text)
 
+        return self._remove_stop_words(tokens)
 
 class SentenceEncoder:
     """
@@ -342,6 +324,9 @@ class SentenceEncoder:
         """
         Initializes the sentence encoder.
         """
+        self._word2id = {}
+        self._id2word = {}
+        self.last = 999
 
     def __str__(self) -> str:
         """
@@ -350,6 +335,11 @@ class SentenceEncoder:
         Returns:
             str: String representation of the encoder.
         """
+        return (
+            f"SentenceEncoder("
+            f"vocabulary_size={len(self._word2id)})"
+        )
+
 
     def _learn_indices(self, tokens: Sequence[str]) -> None:
         """
@@ -358,6 +348,15 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
+        if (not isinstance(tokens, Sequence) or any(type(token) is not str for token in tokens)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for token in tokens:
+            if token not in self._word2id:
+                self.last += 1
+                self._word2id[token] = self.last
+                self._id2word[self.last] = token
+
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -366,6 +365,16 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
+        if (not isinstance(sentences, Sequence) or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for sentence in sentences:
+            tokens = sentence.get_preprocessed()
+            self._learn_indices(tokens)
+
+            encoded = tuple(self._word2id[token] for token in tokens)
+
+            sentence.set_encoded(encoded)
 
 
 def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
@@ -379,6 +388,16 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     Returns:
         float: Jaccard similarity score between the two sequences.
     """
+    if (not isinstance(sequence, Sequence) or not isinstance(other_sequence, Sequence)):
+        raise IncorrectArgumentError("Incorrect input value")
+
+    if not sequence or not other_sequence:
+        return 0.0
+
+    first = set(sequence)
+    second = set(other_sequence)
+
+    return len(first & second) / len(first | second)
 
 
 class TextGraph:
@@ -394,6 +413,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
+        self._vertices = []
+        self._matrix = []
 
     def __len__(self) -> int:
         """
@@ -427,6 +448,19 @@ class TextGraph:
         Args:
             vertex (Sentence): Vertex to add to the graph.
         """
+        if not isinstance(vertex, Sentence):
+            raise TextGraphError("Incorrect input value")
+
+        if vertex in self._vertices:
+            return
+
+        self._vertices.append(vertex)
+
+        for row in self._matrix:
+            row.append(0.0)
+
+        self._matrix.append([0.0] * len(self._vertices))
+
 
     def build(self, sentences: Sequence[Sentence]) -> None:
         """
