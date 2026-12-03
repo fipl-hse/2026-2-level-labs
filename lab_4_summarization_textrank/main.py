@@ -256,7 +256,8 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
-        if (not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens)):
+        if (not isinstance(tokens, Sequence)
+            or not all(isinstance(token, str) for token in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
 
         return tuple(token for token in tokens if token not in self._stop_words)
@@ -362,7 +363,8 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
-        if (not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens)):
+        if (not isinstance(tokens, Sequence)
+            or not all(isinstance(token, str) for token in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for token in tokens:
@@ -379,7 +381,8 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
-        if (not isinstance(sentences, Sequence) or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+        if (not isinstance(sentences, Sequence) or
+            not all(isinstance(sentence, Sentence) for sentence in sentences)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -500,7 +503,8 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if (not isinstance(sentences, Sequence) or not sentences or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+        if (not isinstance(sentences, Sequence) or not sentences
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
