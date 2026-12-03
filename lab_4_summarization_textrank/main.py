@@ -778,7 +778,7 @@ class TextRankSummarizer(NaiveSummarizer):
             vertex: initial_score for vertex in vertices
         }
 
-        for _ in range(self._max_iter):
+        for iteration in range(self._max_iter):
             current_scores = self._scores.copy()
             self._scores = {}
 
@@ -805,6 +805,8 @@ class TextRankSummarizer(NaiveSummarizer):
                 for vertex in vertices
             )
 
-            if total_score_difference < self._convergence_threshold:
-                print("Convergence reached.")
+            if total_score_difference <= self._convergence_threshold:
+                print(
+                    f"Convergence reached after {iteration + 1} iterations."
+                )
                 break
