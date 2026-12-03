@@ -65,6 +65,10 @@ class Sentence:
             bool: True if both are Sentence instances with the same text and position,
               otherwise False.
         """
+        if not isinstance(other, Sentence):
+            return False
+
+        return (self._text == other._text and self._position == other._position)
 
     def __hash__(self) -> int:
         """
@@ -73,6 +77,7 @@ class Sentence:
         Returns:
             int: Hash value based on the text and position.
         """
+        return hash((self._text, self._position))
 
     def __str__(self) -> str:
         """
@@ -291,6 +296,9 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError("Incorrect input value")
+
         sentences = self._split_by_sentence(text)
         self._preprocess_sentences(sentences)
 
@@ -306,6 +314,9 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError("Incorrect input value")
+
         tokens = self._clean_and_tokenize(text)
 
         return self._remove_stop_words(tokens)
@@ -441,6 +452,23 @@ class TextGraph:
             vertex2 (Sentence): Second vertex.
         """
 
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise TextGraphError("Incorrect input value")
+
+        if vertex1 == vertex2:
+            raise TextGraphError("Cannot add edge between identical vertices")
+
+        self._add_vertex(vertex1)
+        self._add_vertex(vertex2)
+
+        index1 = self._vertices.index(vertex1)
+        index2 = self._vertices.index(vertex2)
+
+        similarity = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
+
+        self._matrix[index1][index2] = similarity
+        self._matrix[index2][index1] = similarity
+
     def _add_vertex(self, vertex: Sentence) -> None:
         """
         Adds a vertex and extends the matrix without computing similarity scores.
@@ -469,6 +497,16 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
+        if (not isinstance(sentences, Sequence) or not sentences or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        for sentence in sentences:
+            self._add_vertex(sentence)
+
+        for i in range(len(sentences)):
+            for j in range(i + 1, len(sentences)):
+                if sentences[i] != sentences[j]:
+                    self._add_edge(sentences[i], sentences[j])
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -488,6 +526,7 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Sequence of vertices in the graph.
         """
+        return tuple(self._vertices)
 
     def get_similarity_score(self, vertex1: Sentence, vertex2: Sentence) -> float:
         """
@@ -500,6 +539,13 @@ class TextGraph:
         Returns:
             float: Similarity score between the two vertices.
         """
+        if vertex1 not in self._vertices or vertex2 not in self._vertices:
+            raise TextGraphError("Vertex not found")
+
+        index1 = self._vertices.index(vertex1)
+        index2 = self._vertices.index(vertex2)
+
+        return self._matrix[index1][index2]
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -511,6 +557,15 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest similarity score sum.
         """
+        if type(n) is not int or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if not self._vertices:
+            raise TextGraphError("Graph is empty")
+
+        indices = sorted(range(len(self._vertices)), key=lambda index: sum(self._matrix[index]), reverse=True)
+
+        return tuple(self._vertices[index] for index in indices[:n])
 
 
 class NaiveSummarizer:

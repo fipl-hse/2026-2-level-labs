@@ -15,6 +15,8 @@ def main() -> None:
         SentencePreprocessor,
         SentenceEncoder,
     )
+
+
     with open(
         "lab_4_summarization_textrank/assets/article_701.txt", "r", encoding="utf-8"
     ) as text_file:
