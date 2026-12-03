@@ -12,6 +12,7 @@ Summarize text using TextRank algorithm
 """
 
 import re
+from itertools import product
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
@@ -158,6 +159,23 @@ class Sentence:
         self._preprocessed = tuple(preprocessed_sentence)
 
 
+def _is_sentence_sequence(value: object) -> bool:
+    """
+    Checks whether a value is a sequence of Sentence objects.
+
+    Args:
+        value (object): Value to validate.
+
+    Returns:
+        bool: True if value is a sequence of Sentence objects.
+    """
+    return (
+        isinstance(value, Sequence)
+        and not isinstance(value, (str, bytes, bytearray))
+        and all(isinstance(sentence, Sentence) for sentence in value)
+    )
+
+
 class SentencePreprocessor:
     """
     Class for sentence preprocessing.
@@ -224,12 +242,9 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if (
-            not isinstance(sentences, Sequence)
-            or isinstance(sentences, (str, bytes, bytearray))
-            or any(not isinstance(sentence, Sentence) for sentence in sentences)
-        ):
+        if not _is_sentence_sequence(sentences):
             raise IncorrectArgumentError("Incorrect input value")
+
         for sentence in sentences:
             sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
 
@@ -334,11 +349,14 @@ class SentenceEncoder:
             or any(not isinstance(token, str) for token in tokens)
         ):
             raise IncorrectArgumentError("Incorrect input value")
+
         for token in tokens:
-            if token not in self._word2id:
-                self.last += 1
-                self._word2id[token] = self.last
-                self._id2word[self.last] = token
+            if token in self._word2id:
+                continue
+
+            self.last += 1
+            self._word2id[token] = self.last
+            self._id2word[self.last] = token
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -347,17 +365,13 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
-        if (
-            not isinstance(sentences, Sequence)
-            or isinstance(sentences, (str, bytes, bytearray))
-            or any(not isinstance(sentence, Sentence) for sentence in sentences)
-        ):
+        if not _is_sentence_sequence(sentences):
             raise IncorrectArgumentError("Incorrect input value")
+
         for sentence in sentences:
             tokens = sentence.get_preprocessed()
             self._learn_indices(tokens)
             sentence.set_encoded(tuple(self._word2id[token] for token in tokens))
-
 
 def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     """
@@ -370,14 +384,22 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     Returns:
         float: Jaccard similarity score between the two sequences.
     """
-    if not isinstance(sequence, Sequence) or not isinstance(other_sequence, Sequence):
+    if (
+        not isinstance(sequence, Sequence)
+        or isinstance(sequence, (str, bytes, bytearray))
+        or not isinstance(other_sequence, Sequence)
+        or isinstance(other_sequence, (str, bytes, bytearray))
+    ):
         raise IncorrectArgumentError("Incorrect input value")
+
     if not sequence or not other_sequence:
         return 0.0
+
     first = set(sequence)
     second = set(other_sequence)
-    union = first | second
-    return len(first & second) / len(union)
+
+    return len(first & second) / len(first | second)
+
 
 class TextGraph:
     """
@@ -458,19 +480,20 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if (
-            not isinstance(sentences, Sequence)
-            or isinstance(sentences, (str, bytes, bytearray))
-            or not sentences
-            or any(not isinstance(sentence, Sentence) for sentence in sentences)
-        ):
+        if not _is_sentence_sequence(sentences) or not sentences:
             raise IncorrectArgumentError("Incorrect input value")
+
         for sentence in sentences:
             self._add_vertex(sentence)
-        for first_index, first_sentence in enumerate(sentences):
-            for second_sentence in sentences[first_index + 1:]:
-                if first_sentence != second_sentence:
-                    self._add_edge(first_sentence, second_sentence)
+
+        for (first_index, first_sentence), (
+            second_index,
+            second_sentence,
+        ) in product(enumerate(sentences), repeat=2):
+            if first_index >= second_index or first_sentence == second_sentence:
+                continue
+
+            self._add_edge(first_sentence, second_sentence)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -604,6 +627,37 @@ class NaiveSummarizer:
         return "\n".join(sentence.get_text() for sentence in ordered_sentences)
 
 
+def _validate_text_rank_arguments(
+    vertex: Sentence,
+    incidental_vertices: Sequence[Sentence],
+    current_scores: dict[Sentence, float],
+    vertices: Sequence[Sentence],
+) -> None:
+    """Validates arguments used to update a TextRank vertex score."""
+    if not isinstance(vertex, Sentence) or vertex not in vertices:
+        raise IncorrectArgumentError("Incorrect vertex")
+
+    if (
+        not _is_sentence_sequence(incidental_vertices)
+        or any(item not in vertices for item in incidental_vertices)
+    ):
+        raise IncorrectArgumentError("Incorrect incidental vertices")
+
+    if (
+        not isinstance(current_scores, dict)
+        or not current_scores
+        or any(
+            not isinstance(key, Sentence)
+            or key not in vertices
+            or not isinstance(value, (int, float))
+            or isinstance(value, bool)
+            for key, value in current_scores.items()
+        )
+        or any(item not in current_scores for item in incidental_vertices)
+    ):
+        raise IncorrectArgumentError("Incorrect scores")
+
+
 class TextRankSummarizer(NaiveSummarizer):
     """
     TextRank algorithm for text summarization.
@@ -690,37 +744,18 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         vertices = self._graph.get_vertices()
 
-        if not isinstance(vertex, Sentence) or vertex not in vertices:
-            raise IncorrectArgumentError("Incorrect vertex")
-
-        if (
-            not isinstance(incidental_vertices, Sequence)
-            or isinstance(incidental_vertices, (str, bytes, bytearray))
-            or any(
-                not isinstance(item, Sentence) or item not in vertices
-                for item in incidental_vertices
-            )
-        ):
-            raise IncorrectArgumentError("Incorrect incidental vertices")
-
-        if (
-            not isinstance(current_scores, dict)
-            or not current_scores
-            or any(
-                not isinstance(key, Sentence)
-                or key not in vertices
-                or not isinstance(value, (int, float))
-                or isinstance(value, bool)
-                for key, value in current_scores.items()
-            )
-            or any(item not in current_scores for item in incidental_vertices)
-        ):
-            raise IncorrectArgumentError("Incorrect scores")
+        _validate_text_rank_arguments(
+            vertex,
+            incidental_vertices,
+            current_scores,
+            vertices,
+        )
 
         score_sum = 0.0
 
         for incidental_vertex in incidental_vertices:
             degree = self._graph.calculate_inout_score(incidental_vertex)
+
             if degree > 0:
                 score_sum += current_scores[incidental_vertex] / degree
 
@@ -751,21 +786,25 @@ class TextRankSummarizer(NaiveSummarizer):
                 incidental_vertices = tuple(
                     other_vertex
                     for other_vertex in vertices
-                    if other_vertex != vertex
-                    and self._graph.get_similarity_score(
-                        vertex, other_vertex
-                    ) > 0
+                    if (
+                        other_vertex != vertex
+                        and self._graph.get_similarity_score(
+                            vertex, other_vertex
+                        ) > 0
+                    )
                 )
+
                 self._update_vertex_score(
                     vertex,
                     incidental_vertices,
                     current_scores,
                 )
 
-            difference = sum(
+            total_score_difference = sum(
                 abs(self._scores[vertex] - current_scores[vertex])
                 for vertex in vertices
             )
 
-            if difference < self._convergence_threshold:
+            if total_score_difference < self._convergence_threshold:
+                print("Convergence reached.")
                 break
