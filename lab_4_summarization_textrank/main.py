@@ -128,7 +128,7 @@ class Sentence:
         """
         return self._text
 
-    def set_encoded(self, encoded_sentence: EncodedSentence) -> None: #устанавливает закодированное предл
+    def set_encoded(self, encoded_sentence: EncodedSentence) -> None:
         """
         Sets the encoded representation of the sentence.
 
@@ -143,7 +143,7 @@ class Sentence:
 
         self._encoded = encoded_sentence
 
-    def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None: #устанавливает значение подготовленного предл
+    def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None:
         """
         Sets the preprocessed representation of the sentence.
 
@@ -198,7 +198,7 @@ class SentencePreprocessor:
             f"punctuation={len(self._punctuation)})"
         )
 
-    def _clean_and_tokenize(self, text: str) -> tuple[str, ...]: #здесь текста - не весь текст, а предложение
+    def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
         Removes punctuation, converts text to lowercase, and splits it into tokens.
 
@@ -230,8 +230,8 @@ class SentencePreprocessor:
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
-            tokens = self.preprocess_text(sentence.get_text()) #подготовил - очистил и токенизировал предложение
-            sentence.set_preprocessed(tokens) #сохранил кортеж-предложение в атрибует объекта Sentence
+            tokens = self.preprocess_text(sentence.get_text())
+            sentence.set_preprocessed(tokens)
 
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -251,7 +251,7 @@ class SentencePreprocessor:
 
         return tuple(token for token in tokens if token not in self._stop_words)
 
-    def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]: #режем по пробелу в окружении .!? и заг. букв
+    def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
         """
         Splits the provided text into sentences.
 
@@ -267,7 +267,7 @@ class SentencePreprocessor:
         text = " ".join(text.split())
         sentences = re.split(r"(?<=[.!?]) (?=[A-ZА-ЯЁ])", text)
 
-        return tuple(Sentence(sentence, i) for i, sentence in enumerate(sentences)) #тк нам нужно вернуть кортеж из экземляров класса Sentence
+        return tuple(Sentence(sentence, i) for i, sentence in enumerate(sentences))
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -283,11 +283,10 @@ class SentencePreprocessor:
             raise IncorrectArgumentError("Incorrect input value")
 
         sentences = self._split_by_sentence(text)
-        self._preprocess_sentences(sentences) #для каждого предложения из текста создается оно же очищенное и токенизированное
-
+        self._preprocess_sentences(sentences)
         return sentences
 
-    def preprocess_text(self, text: str) -> tuple[str, ...]: #здесь текст - это одно предложение
+    def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
         Produces filtered, clean, lowercase tokens from raw text.
 
@@ -300,8 +299,8 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError("Incorrect input value")
 
-        tokens = self._clean_and_tokenize(text) #вернул кортеж из слов текста без знаков преп. и в ниж. регистре
-        return self._remove_stop_words(tokens) #убрал из кортежа слов текста стоп-слова
+        tokens = self._clean_and_tokenize(text)
+        return self._remove_stop_words(tokens)
 
 class SentenceEncoder:
     """
@@ -418,6 +417,7 @@ class TextGraph:
         Returns:
             int: Number of vertices.
         """
+        return len(self._vertices)
 
     def __str__(self) -> str:
         """
@@ -426,6 +426,7 @@ class TextGraph:
         Returns:
             str: Description of the graph.
         """
+        return f"TextGraph(vertices={len(self._vertices)})"
 
     def _add_edge(self, vertex1: Sentence, vertex2: Sentence) -> None:
         """
@@ -578,6 +579,10 @@ class NaiveSummarizer:
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        if not isinstance(graph, TextGraph):
+            raise IncorrectArgumentError("Incorrect input argument")
+
+        self._graph = graph
 
     def __str__(self) -> str:
         """
@@ -586,6 +591,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
+        return f"NaiveSummarizer(graph=TextGraph(vertices={len(self._graph)}))"
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -597,6 +603,7 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
         """
@@ -608,7 +615,16 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
+        popular_sentences = self._get_top_n_sentences(n_sentences)
 
+        ordered_sentences = sorted(
+            popular_sentences,
+            key = lambda x: x.get_position()
+        )
+
+        recoverd_sentences = [sentence.get_text() for sentence in ordered_sentences]
+
+        return "\n".join(recoverd_sentences)
 
 class TextRankSummarizer(NaiveSummarizer):
     """
