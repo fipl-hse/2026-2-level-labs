@@ -4,6 +4,11 @@ TextRank summarizer starter
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
 
+from lab_4_summarization_textrank.main import (
+        SentencePreprocessor,
+        SentenceEncoder,
+    )
+
 
 def main() -> None:
     """
@@ -11,11 +16,6 @@ def main() -> None:
 
     In any case returns, None is returned
     """
-    from lab_4_summarization_textrank.main import (
-        SentencePreprocessor,
-        SentenceEncoder,
-    )
-
 
     with open(
         "lab_4_summarization_textrank/assets/article_701.txt", "r", encoding="utf-8"
@@ -54,8 +54,6 @@ def main() -> None:
         print(sentence.get_encoded())
         print("-" * 50)
 
-    print()
-    print("Размер словаря:", len(encoder._word2id))
 
     result = sentences
     assert result

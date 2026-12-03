@@ -45,7 +45,7 @@ class Sentence:
             text (str): Text of the sentence.
             position (int): Position of the sentence in the text.
         """
-        if not isinstance(text, str) or type(position) is not int:
+        if not isinstance(text, str) or not isinstance(position ,int):
             raise IncorrectArgumentError("Incorrect input value")
 
         self._text = text
@@ -146,7 +146,7 @@ class Sentence:
         if (
             not isinstance(encoded_sentence, Sequence)
             or isinstance(encoded_sentence, str)
-            or any(type(token) is not int for token in encoded_sentence)
+            or not all(isinstance(token, int) for token in encoded_sentence)
             ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -161,7 +161,7 @@ class Sentence:
         """
         if (not isinstance(preprocessed_sentence, Sequence)
                 or isinstance(preprocessed_sentence, str)
-                or any(type(token) is not str for token in preprocessed_sentence)):
+                or not all(isinstance(token, str) for token in preprocessed_sentence)):
             raise IncorrectArgumentError("Incorrect input value")
 
         self._preprocessed = tuple(preprocessed_sentence)
@@ -186,10 +186,10 @@ class SentencePreprocessor:
         """
         if (not isinstance(stop_words, Sequence)
             or isinstance(stop_words, str)
-            or any(type(word) is not str for word in stop_words)
+            or not all(isinstance(word, str) for word in stop_words)
             or (not isinstance(punctuation, Sequence)
             or isinstance(punctuation, str)
-            or any(type(symbol) is not str for symbol in punctuation))
+            or not all(isinstance(symbol, str) for symbol in punctuation))
             ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -236,7 +236,10 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if (not isinstance(sentences, Sequence) or any(not isinstance(sentence, Sentence) for sentence in sentences)):
+        if (not isinstance(sentences, Sequence)
+            or not all(isinstance(sentence, Sentence)
+            for sentence in sentences)
+            ):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -253,7 +256,7 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
-        if (not isinstance(tokens, Sequence) or any(type(token) is not str for token in tokens)):
+        if (not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
 
         return tuple(token for token in tokens if token not in self._stop_words)
@@ -359,7 +362,7 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
-        if (not isinstance(tokens, Sequence) or any(type(token) is not str for token in tokens)):
+        if (not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for token in tokens:
@@ -503,10 +506,10 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(sentences)):
-            for j in range(i + 1, len(sentences)):
-                if sentences[i] != sentences[j]:
-                    self._add_edge(sentences[i], sentences[j])
+        for i, sentence in enumerate (sentences):
+            for other_sentence in sentences[i + 1:]:
+                if sentence != other_sentence:
+                    self._add_edge(sentence, other_sentence)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -557,13 +560,15 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest similarity score sum.
         """
-        if type(n) is not int or n <= 0:
+        if not isinstance(n, int) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         if not self._vertices:
             raise TextGraphError("Graph is empty")
 
-        indices = sorted(range(len(self._vertices)), key=lambda index: sum(self._matrix[index]), reverse=True)
+        indices = sorted(range(len(self._vertices)),
+                        key=lambda index: sum(self._matrix[index]),
+                        reverse=True)
 
         return tuple(self._vertices[index] for index in indices[:n])
 
