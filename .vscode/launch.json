@@ -159,6 +159,7 @@
             }
         },
         {
+            "name": "[ADMIN] Run tests",
             "name": "[LISTING 12] Learn tic-tac-toe",
             "type": "debugpy",
             "request": "launch",
