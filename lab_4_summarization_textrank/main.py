@@ -678,6 +678,7 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         return len(self._scores)
 
+
     def __str__(self) -> str:
         """
         Returns a string representation of the TextRank summarizer.
