@@ -178,7 +178,13 @@ class SentencePreprocessor:
         """
         if not isinstance(stop_words, Sequence):
             raise IncorrectArgumentError("Incorrect input value")
+        for stop_word in stop_words:
+            if not isinstance(stop_word, str):
+                        raise IncorrectArgumentError("Incorrect input value")
         if not isinstance(punctuation, Sequence):
+                raise IncorrectArgumentError("Incorrect input value")
+        for punct in punctuation:
+            if not isinstance(punct, str):
                 raise IncorrectArgumentError("Incorrect input value")
 
         self._stop_words = stop_words
@@ -192,7 +198,7 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
-
+        return f"SentencePreprocessor(stop_words={len(self._stop_words)}, punctuation={len(self._punctuation)})"
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -221,6 +227,16 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
+        if not isinstance(sentences, Sequence):
+            raise IncorrectArgumentError("Incorrect input value")
+        for sentence in sentences:
+            if not isinstance(sentence, Sentence):
+                raise IncorrectArgumentError("Incorrect input value")
+
+        for sentence in sentences:
+            raw_text = sentence.get_text()
+            preprocessed_tokens = self.preprocess_text(raw_text)
+            sentence.set_preprocessed(preprocessed_tokens)
 
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -275,6 +291,13 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError("Incorrect input value")
+        sentences = self._split_by_sentence(text)
+        self._preprocess_sentences(sentences)
+
+        return sentences
+
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
@@ -286,6 +309,13 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        tokens = self._clean_and_tokenize(text)
+        filtered_tokens = self._remove_stop_words(tokens)
+
+        return filtered_tokens
 
 
 class SentenceEncoder:
