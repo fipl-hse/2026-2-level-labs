@@ -12,6 +12,7 @@ Summarize text using TextRank algorithm
 """
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
+import re
 from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
@@ -45,6 +46,16 @@ class Sentence:
             text (str): Text of the sentence.
             position (int): Position of the sentence in the text.
         """
+        if not(
+            isinstance(text, str)
+            and isinstance(position, int)
+        ):
+            raise IncorrectArgumentError
+
+        self._text = text
+        self._position = position
+        self._preprocessed = ()
+        self._encoded = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -57,6 +68,10 @@ class Sentence:
             bool: True if both are Sentence instances with the same text and position,
               otherwise False.
         """
+        if not isinstance(other, Sentence):
+            raise IncorrectArgumentError
+
+        return self._text == other._text and self._position == other._position
 
     def __hash__(self) -> int:
         """
@@ -65,6 +80,7 @@ class Sentence:
         Returns:
             int: Hash value based on the text and position.
         """
+        return hash((self._text, self._position))
 
     def __str__(self) -> str:
         """
@@ -73,6 +89,7 @@ class Sentence:
         Returns:
             str: String representation of the sentence.
         """
+        return f"Sentence(text='{self._text}', position={self._position})"
 
     def get_encoded(self) -> EncodedSentence:
         """
@@ -81,6 +98,7 @@ class Sentence:
         Returns:
             EncodedSentence: Encoded sequence of integers.
         """
+        return self._encoded
 
     def get_position(self) -> int:
         """
@@ -89,6 +107,7 @@ class Sentence:
         Returns:
             int: Position of the sentence.
         """
+        return self._position
 
     def get_preprocessed(self) -> PreprocessedSentence:
         """
@@ -97,6 +116,7 @@ class Sentence:
         Returns:
             PreprocessedSentence: Preprocessed sequence of tokens.
         """
+        return self._preprocessed
 
     def get_text(self) -> str:
         """
@@ -105,6 +125,7 @@ class Sentence:
         Returns:
             str: Text of the sentence.
         """
+        return self._text
 
     def set_encoded(self, encoded_sentence: EncodedSentence) -> None:
         """
@@ -113,6 +134,15 @@ class Sentence:
         Args:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
+        if not(
+            isinstance(encoded_sentence, tuple)
+            and all(
+                isinstance(symbol, int)
+                for symbol in encoded_sentence)
+        ):
+            raise IncorrectArgumentError
+
+        self._encoded = encoded_sentence
 
     def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None:
         """
@@ -121,7 +151,15 @@ class Sentence:
         Args:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
+        if not(
+            isinstance(preprocessed_sentence, tuple)
+            and all(
+                isinstance(token, str)
+                for token in preprocessed_sentence)
+        ):
+            raise IncorrectArgumentError
 
+        self._preprocessed = preprocessed_sentence
 
 class SentencePreprocessor:
     """
@@ -140,6 +178,16 @@ class SentencePreprocessor:
             stop_words (Sequence[str]): Insignificant words to remove from tokens.
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
+        if not(
+            isinstance(stop_words, (list, tuple))
+            and all(isinstance(word, str) and word for word in stop_words)
+            and isinstance(punctuation, (list, tuple))
+            and all(isinstance(symbol, str) and symbol for symbol in punctuation)
+        ):
+            raise IncorrectArgumentError
+
+        self._stop_words = stop_words
+        self._punctuation = punctuation
 
     def __str__(self) -> str:
         """
@@ -148,6 +196,11 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
+        return(
+            f"SentencePreprocessor("
+            f"stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
+        )
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -159,6 +212,13 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        for punctuation in self._punctuation:
+            cleaned_text = text.replace(punctuation, "")
+
+        return tuple(cleaned_text.lower().split())
 
     def _preprocess_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -167,6 +227,17 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
+        if not (
+            isinstance(sentences, Sequence)
+            and all(
+                isinstance(sentence, Sentence)
+                for sentence in sentences
+            )
+        ):
+            raise IncorrectArgumentError
+
+        for sentence in sentences:
+            sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
 
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -178,6 +249,13 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
+        if not (
+            isinstance(tokens, Sequence)
+            and all(isinstance(token, str) for token in tokens)
+        ):
+            raise IncorrectArgumentError
+
+        return tuple(token for token in tokens if token not in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -189,6 +267,17 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        raw = re.split(r"(?<=[.!?…])\s+(?=[А-ЯЁA-Z])", text.strip())
+
+        return tuple(
+            Sentence(sentence, position)
+            for position, sentence in enumerate(
+                s for s in raw if s
+            )
+        )
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -200,6 +289,10 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        return self._preprocess_sentences(self._split_by_sentence(text))
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
@@ -211,7 +304,12 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
 
+        sentences = self._split_by_sentence(text)
+        self._preprocess_sentences(sentences)
+        return sentences
 
 class SentenceEncoder:
     """
