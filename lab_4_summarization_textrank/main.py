@@ -13,6 +13,7 @@ Summarize text using TextRank algorithm
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
+import re
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -175,6 +176,13 @@ class SentencePreprocessor:
             stop_words (Sequence[str]): Insignificant words to remove from tokens.
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
+        if not isinstance(stop_words, Sequence):
+            raise IncorrectArgumentError("Incorrect input value")
+        if not isinstance(punctuation, Sequence):
+                raise IncorrectArgumentError("Incorrect input value")
+
+        self._stop_words = stop_words
+        self._punctuation = punctuation
 
 
     def __str__(self) -> str:
@@ -184,6 +192,7 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
+
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -225,6 +234,17 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError("Incorrect input value")
+        cleaned_text = re.sub(r"\s+", " ", text).strip()
+        sentences = re.split(r"(?<=[.!?])\s+(?=[A-ZА-ЯЁ])", cleaned_text)
+        result = []
+        for i, sentence_text in enumerate(sentences):
+            if sentence_text:
+                result.append(Sentence(sentence_text, i))
+
+        return tuple(result)
+
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
