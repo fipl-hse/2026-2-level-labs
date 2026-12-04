@@ -614,7 +614,9 @@ class NaiveSummarizer:
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
-
+        if not isinstance(graph, TextGraph):
+            raise IncorrectArgumentError("Incorrect input value")
+        self._graph = graph
     def __str__(self) -> str:
         """
         Returns a string representation of the summarizer.
@@ -622,7 +624,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
-
+        return "NaiveSummarizer"
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest significance scores.
@@ -633,7 +635,10 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
 
+        return self._graph.get_top_n_sentences(n)
     def summarize(self, n_sentences: int) -> str:
         """
         Returns a summary from the current sentence scores.
@@ -644,7 +649,16 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
+        if (
+            not isinstance(n_sentences, int)
+            or isinstance(n_sentences, bool)
+            or n_sentences <= 0
+        ):
+            raise IncorrectArgumentError("Incorrect input value")
 
+        top_sentences = self._get_top_n_sentences(n_sentences)
+        ordered_sentences = sorted(top_sentences, key=lambda s: s.get_position())
+        return " ".join(s.get_text() for s in ordered_sentences)
 
 class TextRankSummarizer(NaiveSummarizer):
     """
@@ -664,7 +678,13 @@ class TextRankSummarizer(NaiveSummarizer):
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
-
+        super().__init__(graph)
+        self._damping_factor = 0.85
+        self._convergence_threshold = 0.0001
+        self._max_iter = 50
+        self._scores = {
+            vertex: 1.0 for vertex in self._graph.get_vertices()
+        }
     def __len__(self) -> int:
         """
         Returns the number of vertices in the graph.
@@ -672,6 +692,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
+        return len(self._graph.get_vertices())
 
     def __str__(self) -> str:
         """
@@ -680,7 +701,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             str: String representation of the TextRank summarizer.
         """
-
+        return "TextRankSummarizer"
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest significance scores.
@@ -691,6 +712,15 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
+
+        sorted_vertices = sorted(
+            self._scores.keys(),
+            key=lambda vertex: self._scores[vertex],
+            reverse=True,
+        )
+        return tuple(sorted_vertices[:n])
 
     def _update_vertex_score(
         self,
@@ -706,8 +736,40 @@ class TextRankSummarizer(NaiveSummarizer):
             incidental_vertices (Sequence[Sentence]): Vertices related to the sentence.
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
+        all_vertices = self._graph.get_vertices()
+        total = 0.0
 
+        for neighbor in incidental_vertices:
+            if neighbor == vertex:
+                continue
+
+            out_total = 0.0
+            for other in all_vertices:
+                if other != neighbor:
+                    out_total += self._graph.get_similarity_score(neighbor, other)
+
+            if out_total > 0:
+                edge = self._graph.get_similarity_score(neighbor, vertex)
+                total += (edge / out_total) * current_scores[neighbor]
+
+        self._scores[vertex] = (1 - self._damping_factor) + self._damping_factor * total
     def train(self) -> None:
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
+        vertices = self._graph.get_vertices()
+
+        for _ in range(self._max_iter):
+            prev_scores = self._scores.copy()
+
+            for vertex in vertices:
+                self._update_vertex_score(vertex, vertices, prev_scores)
+
+            max_diff = 0.0
+            for v in vertices:
+                diff = abs(self._scores[v] - prev_scores[v])
+                if diff > max_diff:
+                    max_diff = diff
+
+            if max_diff < self._convergence_threshold:
+                break
