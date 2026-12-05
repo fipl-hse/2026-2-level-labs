@@ -11,7 +11,6 @@ Summarize text using TextRank algorithm
    Type alias representing a preprocessed sentence as a tuple of strings.
 """
 
-import math
 import re
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
@@ -497,8 +496,10 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(self._vertices)):
-            for j in range(i, len(self._vertices)):
+        num_of_vertices = len(self._vertices)
+
+        for i in range(num_of_vertices):
+            for j in range(i, num_of_vertices):
                 if i == j:
                     self._matrix[i][j] = 1
                 else:
@@ -759,7 +760,7 @@ class TextRankSummarizer(NaiveSummarizer):
 
         self._scores = {vertex : 1.0 for vertex in all_vertices}
 
-        for step in range(self._max_iter):
+        for i in range(self._max_iter):
             prev_score = dict(self._scores)
 
             for vertex in all_vertices:

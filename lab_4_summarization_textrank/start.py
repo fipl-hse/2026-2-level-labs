@@ -51,13 +51,13 @@ def main() -> None:
     for i, method in enumerate(methods):
         if len(text_graph) < 5:
             print(method.summarize(len(text_graph)))
+
         else:
            print(f"Method {i+1}: {method.summarize(5)}")
            print(" ")
 
     result = True
     assert result
-    return
 
 if __name__ == "__main__":
     main()
