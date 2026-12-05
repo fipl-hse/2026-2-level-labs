@@ -14,7 +14,6 @@ from lab_4_summarization_textrank.main import (
 )
 
 
-
 def main() -> None:
     """
     Launches an implementation.
@@ -35,9 +34,9 @@ def main() -> None:
     encoder.encode_sentences(sentences)
 
     if sentences:
-            print(f"Первое предложение: {sentences[0]}")
-            print(f"Его коды: {sentences[0].get_encoded()}")
-            print(f"Его токены: {sentences[0].get_preprocessed()}")
+        print(f"Первое предложение: {sentences[0]}")
+        print(f"Его коды: {sentences[0].get_encoded()}")
+        print(f"Его токены: {sentences[0].get_preprocessed()}")
     graph = TextGraph()
     graph.build(sentences)
 
@@ -48,10 +47,6 @@ def main() -> None:
     print(graph)
     print(summarizer)
     print(summary)
-
-    result = sentences
-    assert result
-
 
     result = sentences
     assert result
