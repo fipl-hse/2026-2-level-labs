@@ -11,8 +11,8 @@ Summarize text using TextRank algorithm
    Type alias representing a preprocessed sentence as a tuple of strings.
 """
 
-import re
 import math
+import re
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
@@ -663,7 +663,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
-        NaiveSummarizer.__init__(self, graph)
+        super().__init__(graph)
         self._damping_factor = 0.85
         self._convergence_threshold = 0.0001
         self._max_iter = 50
