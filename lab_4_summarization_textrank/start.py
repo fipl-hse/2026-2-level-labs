@@ -15,7 +15,9 @@ from lab_4_summarization_textrank.main import (
 
 def main() -> None:
     """
-    Launches the summarization implementation.
+    Launches an implementation.
+
+    In any case returns, None is returned
     """
     with open(
         "lab_4_summarization_textrank/assets/article_701.txt",
@@ -33,14 +35,10 @@ def main() -> None:
         "r",
         encoding="utf-8",
     ) as text_file:
-        stop_words = tuple(text_file.read().splitlines())
+        stop_words = tuple(text_file.read().split("\n"))
 
     punctuation = (".", ",", "!", "?", ":", ";")
-
-    sentence_preprocessor = SentencePreprocessor(
-        stop_words,
-        punctuation,
-    )
+    sentence_preprocessor = SentencePreprocessor(stop_words, punctuation)
     sentences = sentence_preprocessor.get_sentences(text)
 
     sentence_encoder = SentenceEncoder()
@@ -60,10 +58,11 @@ def main() -> None:
     )
 
     for name, summarizer in summarizers:
-        print(f"\n{name}:\n")
-        summary = summarizer.summarize(5)
-        print(summary)
-        assert summary
+        print(f"\n{name}:")
+        result = summarizer.summarize(min(5, len(graph)))
+        print(result)
+
+    assert result
 
 
 if __name__ == "__main__":
