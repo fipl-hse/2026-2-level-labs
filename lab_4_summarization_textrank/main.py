@@ -467,10 +467,8 @@ class TextGraph:
         idx1 = self._vertices.index(vertex1)
         idx2 = self._vertices.index(vertex2)
 
-        if idx1 == idx2:
-            score = 0.0
-        else:
-            score = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
+
+        score = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
 
         self._matrix[idx1][idx2] = score
         self._matrix[idx2][idx1] = score
@@ -510,9 +508,6 @@ class TextGraph:
         for sentence in sentences:
             if not sentence.get_encoded():
                 raise IncorrectArgumentError("Incorrect input value")
-
-        self._vertices = []
-        self._matrix = []
 
         for sentence in sentences:
             self._add_vertex(sentence)
@@ -617,7 +612,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
-        return "NaiveSummarizer"
+        return f"NaiveSummarizer(graph={self._graph})"
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest significance scores.
@@ -675,9 +670,7 @@ class TextRankSummarizer(NaiveSummarizer):
         self._damping_factor = 0.85
         self._convergence_threshold = 0.0001
         self._max_iter = 50
-        self._scores = {
-            vertex: 1.0 for vertex in self._graph.get_vertices()
-        }
+        self._scores = {}
     def __len__(self) -> int:
         """
         Returns the number of vertices in the graph.
@@ -685,7 +678,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
-        return len(self._graph.get_vertices())
+        return len(self._scores)
 
     def __str__(self) -> str:
         """
@@ -694,7 +687,13 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             str: String representation of the TextRank summarizer.
         """
-        return "TextRankSummarizer"
+        return (
+            f"TextRankSummarizer("
+            f"damping_factor={self._damping_factor}, "
+            f"convergence_threshold={self._convergence_threshold}, "
+            f"max_iter={self._max_iter}, "
+            f"scores={self._scores})"
+        )
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest significance scores.
@@ -705,7 +704,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
-        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        if not isinstance(n, int) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         sorted_vertices = sorted(
@@ -736,10 +735,10 @@ class TextRankSummarizer(NaiveSummarizer):
             if neighbor == vertex:
                 continue
 
-            out_total = 0.0
-            for other in all_vertices:
-                if other != neighbor:
-                    out_total += self._graph.get_similarity_score(neighbor, other)
+            out_total = sum(
+                self._graph.get_similarity_score(neighbor, other)
+                for other in all_vertices
+            )
 
             if out_total > 0:
                 edge = self._graph.get_similarity_score(neighbor, vertex)
@@ -751,6 +750,10 @@ class TextRankSummarizer(NaiveSummarizer):
         Iteratively calculates significance scores for all vertices until convergence.
         """
         vertices = self._graph.get_vertices()
+        self._scores = {vertex: 1.0 for vertex in vertices}
+
+        if not vertices or self._max_iter <= 0:
+            return
 
         for _ in range(self._max_iter):
             prev_scores = self._scores.copy()
@@ -758,11 +761,12 @@ class TextRankSummarizer(NaiveSummarizer):
             for vertex in vertices:
                 self._update_vertex_score(vertex, vertices, prev_scores)
 
-            max_diff = 0.0
-            for v in vertices:
-                diff = abs(self._scores[v] - prev_scores[v])
-                if diff > max_diff:
-                    max_diff = diff
+            max_diff = max(
+                abs(self._scores[v] - prev_scores[v]) for v in vertices
+            )
 
             if max_diff < self._convergence_threshold:
                 break
+
+
+
