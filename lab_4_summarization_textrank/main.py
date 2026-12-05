@@ -55,8 +55,8 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._position = position
 
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed: PreprocessedSentence = ()
+        self._encoded: EncodedSentence = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -407,8 +407,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = []
-        self._matrix = []
+        self._vertices: list[Sentence] = []
+        self._matrix: list[list[float]] = []
 
     def __len__(self) -> int:
         """
@@ -742,7 +742,7 @@ class TextRankSummarizer(NaiveSummarizer):
         ):
             raise IncorrectArgumentError("Incorrect input argument")
 
-        sum_score = 0
+        sum_score = 0.0
 
         for element in incidental_vertices:
             v_score = self._graph.calculate_inout_score(element)
@@ -760,7 +760,9 @@ class TextRankSummarizer(NaiveSummarizer):
 
         self._scores = {vertex : 1.0 for vertex in all_vertices}
 
-        for i in range(self._max_iter):
+        steps = self._max_iter
+
+        while steps > 0:
             prev_score = dict(self._scores)
 
             for vertex in all_vertices:
@@ -777,3 +779,4 @@ class TextRankSummarizer(NaiveSummarizer):
                 difs.append(abs(value - self._scores[key]))
             if sum(difs) < self._convergence_threshold:
                 break
+            steps -= 1

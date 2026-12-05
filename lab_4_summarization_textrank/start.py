@@ -53,8 +53,8 @@ def main() -> None:
             print(method.summarize(len(text_graph)))
 
         else:
-           print(f"Method {i+1}: {method.summarize(5)}")
-           print(" ")
+            print(f"Method {i+1}: {method.summarize(5)}")
+            print(" ")
 
     result = True
     assert result
