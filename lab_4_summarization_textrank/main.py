@@ -49,7 +49,6 @@ class Sentence:
         if (
             not isinstance(text, str)
             or not isinstance(position, int)
-            or isinstance(position, bool)
             or position < 0
         ):
             raise IncorrectArgumentError("Incorrect input value")
@@ -280,26 +279,21 @@ class SentencePreprocessor:
         if not normalized_text:
             raise IncorrectArgumentError("Incorrect input value")
 
-        endings = {".", "!", "?"}
-        sentences: list[Sentence] = []
-        start_idx = 0
+        sentences = []
+        current = []
         position = 0
+        endings = ".!?"
 
-        for idx, char in enumerate(normalized_text):
+        for char in normalized_text:
+            current.append(char)
             if char in endings:
-                next_idx = idx + 1
-                if next_idx == len(normalized_text) or (
-                    normalized_text[next_idx] == " "
-                    and next_idx + 1 < len(normalized_text)
-                    and normalized_text[next_idx + 1].isupper()
-                ):
-                    chunk = normalized_text[start_idx:next_idx].strip()
-                    if chunk:
-                        sentences.append(Sentence(chunk, position))
-                        position += 1
-                    start_idx = next_idx + 1
+                chunk = "".join(current).strip()
+                if chunk:
+                    sentences.append(Sentence(chunk, position))
+                    position += 1
+                current = []
 
-        tail = normalized_text[start_idx:].strip()
+        tail = "".join(current).strip()
         if tail:
             sentences.append(Sentence(tail, position))
 
@@ -344,10 +338,9 @@ class SentenceEncoder:
         """
         Initializes the sentence encoder.
         """
-        self._word2id: dict[str, int] = {}
-        self._id2word: dict[int, str] = {}
-        self.last: int = 1000
-
+        self._word2id = {}
+        self._id2word = {}
+        self.last = 1000
     def __str__(self) -> str:
         """
         Returns a string representation of the encoder.
@@ -439,8 +432,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices: list[Sentence] = []
-        self._matrix: list[list[float]] = []
+        self._vertices = []
+        self._matrix = []
     def __len__(self) -> int:
         """
         Returns the number of sentence vertices in the graph.
