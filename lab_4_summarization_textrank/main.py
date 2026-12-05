@@ -159,20 +159,24 @@ class Sentence:
         self._preprocessed = tuple(preprocessed_sentence)
 
 
-def _is_sentence_sequence(value: object) -> bool:
+def _is_sequence_of(
+    value: object,
+    types: type | tuple[type, ...],
+) -> bool:
     """
-    Checks whether a value is a sequence of Sentence objects.
+    Checks whether a value is a sequence containing elements of given types.
 
     Args:
-        value (object): Value to validate.
+        value (object): Value to check.
+        types (type | tuple[type, ...]): Allowed element types.
 
     Returns:
-        bool: True if value is a sequence of Sentence objects.
+        bool: True if value is a sequence of the specified types.
     """
     return (
         isinstance(value, Sequence)
         and not isinstance(value, (str, bytes, bytearray))
-        and all(isinstance(sentence, Sentence) for sentence in value)
+        and all(isinstance(item, types) for item in value)
     )
 
 
@@ -242,7 +246,7 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if not _is_sentence_sequence(sentences):
+        if not _is_sequence_of(sentences, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -365,7 +369,7 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
-        if not _is_sentence_sequence(sentences):
+        if not _is_sequence_of(sentences, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -480,17 +484,17 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if not _is_sentence_sequence(sentences) or not sentences:
+        if not _is_sequence_of(sentences, Sentence) or not sentences:
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for (first_index, first_sentence), (
-            second_index,
-            second_sentence,
-        ) in product(enumerate(sentences), repeat=2):
-            if first_index >= second_index or first_sentence == second_sentence:
+        for first_sentence, second_sentence in product(
+            sentences,
+            repeat=2,
+        ):
+            if first_sentence == second_sentence:
                 continue
 
             self._add_edge(first_sentence, second_sentence)
@@ -627,37 +631,6 @@ class NaiveSummarizer:
         return "\n".join(sentence.get_text() for sentence in ordered_sentences)
 
 
-def _validate_text_rank_arguments(
-    vertex: Sentence,
-    incidental_vertices: Sequence[Sentence],
-    current_scores: dict[Sentence, float],
-    vertices: Sequence[Sentence],
-) -> None:
-    """Validates arguments used to update a TextRank vertex score."""
-    if not isinstance(vertex, Sentence) or vertex not in vertices:
-        raise IncorrectArgumentError("Incorrect vertex")
-
-    if (
-        not _is_sentence_sequence(incidental_vertices)
-        or any(item not in vertices for item in incidental_vertices)
-    ):
-        raise IncorrectArgumentError("Incorrect incidental vertices")
-
-    if (
-        not isinstance(current_scores, dict)
-        or not current_scores
-        or any(
-            not isinstance(key, Sentence)
-            or key not in vertices
-            or not isinstance(value, (int, float))
-            or isinstance(value, bool)
-            for key, value in current_scores.items()
-        )
-        or any(item not in current_scores for item in incidental_vertices)
-    ):
-        raise IncorrectArgumentError("Incorrect scores")
-
-
 class TextRankSummarizer(NaiveSummarizer):
     """
     TextRank algorithm for text summarization.
@@ -744,12 +717,30 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         vertices = self._graph.get_vertices()
 
-        _validate_text_rank_arguments(
-            vertex,
-            incidental_vertices,
-            current_scores,
-            vertices,
-        )
+        vertices = self._graph.get_vertices()
+
+        if not isinstance(vertex, Sentence) or vertex not in vertices:
+            raise IncorrectArgumentError("Incorrect vertex")
+
+        if (
+            not _is_sequence_of(incidental_vertices, Sentence)
+            or any(item not in vertices for item in incidental_vertices)
+        ):
+            raise IncorrectArgumentError("Incorrect incidental vertices")
+
+        if (
+            not isinstance(current_scores, dict)
+            or not current_scores
+            or any(
+                not isinstance(key, Sentence)
+                or key not in vertices
+                or not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                for key, value in current_scores.items()
+            )
+            or any(item not in current_scores for item in incidental_vertices)
+        ):
+            raise IncorrectArgumentError("Incorrect scores")
 
         score_sum = 0.0
 

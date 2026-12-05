@@ -4,8 +4,6 @@ TextRank summarizer starter
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
 
-from pathlib import Path
-
 from lab_4_summarization_textrank.main import (
     NaiveSummarizer,
     SentenceEncoder,
@@ -17,14 +15,10 @@ from lab_4_summarization_textrank.main import (
 
 def main() -> None:
     """
-    Launches an implementation.
-
-    In any case returns, None is returned
+    Launches the summarization implementation.
     """
-    package_dir = Path(__file__).resolve().parent
-
     with open(
-        package_dir / "assets" / "article_701.txt",
+        "lab_4_summarization_textrank/assets/article_701.txt",
         "r",
         encoding="utf-8",
     ) as text_file:
@@ -35,14 +29,18 @@ def main() -> None:
     print("\n" + "=" * 60)
 
     with open(
-        package_dir / "assets" / "stop_words.txt",
+        "lab_4_summarization_textrank/assets/stop_words.txt",
         "r",
         encoding="utf-8",
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
 
     punctuation = (".", ",", "!", "?", ":", ";")
-    sentence_preprocessor = SentencePreprocessor(stop_words, punctuation)
+
+    sentence_preprocessor = SentencePreprocessor(
+        stop_words,
+        punctuation,
+    )
     sentences = sentence_preprocessor.get_sentences(text)
 
     sentence_encoder = SentenceEncoder()
@@ -63,10 +61,9 @@ def main() -> None:
 
     for name, summarizer in summarizers:
         print(f"\n{name}:")
-        result = summarizer.summarize(min(5, len(graph)))
-        print(result)
-
-    assert result
+        summary = summarizer.summarize(min(5, len(graph)))
+        print(summary)
+        assert summary
 
 
 if __name__ == "__main__":
