@@ -7,8 +7,10 @@ TextRank summarizer starter
 import string
 
 from lab_4_summarization_textrank.main import (
+    NaiveSummarizer,
     SentenceEncoder,
     SentencePreprocessor,
+    TextGraph,
 )
 
 
@@ -36,6 +38,19 @@ def main() -> None:
             print(f"Первое предложение: {sentences[0]}")
             print(f"Его коды: {sentences[0].get_encoded()}")
             print(f"Его токены: {sentences[0].get_preprocessed()}")
+    graph = TextGraph()
+    graph.build(sentences)
+
+    n_sentences = min(5, len(graph))
+    summarizer = NaiveSummarizer(graph)
+    summary = summarizer.summarize(n_sentences)
+
+    print(graph)
+    print(summarizer)
+    print(summary)
+
+    result = sentences
+    assert result
 
 
     result = sentences
