@@ -484,7 +484,7 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if not _is_sequence_of(sentences, Sentence) or not sentences:
+        if not _is_sequence_of(sentences, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -492,7 +492,7 @@ class TextGraph:
 
         for first_sentence, second_sentence in product(
             sentences,
-            repeat=2,
+            sentences,
         ):
             if first_sentence == second_sentence:
                 continue

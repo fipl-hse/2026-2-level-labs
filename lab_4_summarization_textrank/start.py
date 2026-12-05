@@ -35,35 +35,36 @@ def main() -> None:
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
 
-    punctuation = (".", ",", "!", "?", ":", ";")
-
-    sentence_preprocessor = SentencePreprocessor(
+    preprocessor = SentencePreprocessor(
         stop_words,
-        punctuation,
+        (".", ",", "!", "?", ":", ";"),
     )
-    sentences = sentence_preprocessor.get_sentences(text)
+    result = preprocessor.get_sentences(text)
 
-    sentence_encoder = SentenceEncoder()
-    sentence_encoder.encode_sentences(sentences)
+    encoder = SentenceEncoder()
+    encoder.encode_sentences(result)
+
+    for index, sentence in enumerate(result, 1):
+        print(f"{index}. Sentence: {sentence.get_text()}")
+        print(f"Encoded sentence: {sentence.get_encoded()}")
+        print()
 
     graph = TextGraph()
-    graph.build(sentences)
+    graph.build(result)
 
-    naive_summarizer = NaiveSummarizer(graph)
+    summariser_naive = NaiveSummarizer(graph)
+    summariser_text_rank = TextRankSummarizer(graph)
 
-    text_rank_summarizer = TextRankSummarizer(graph)
-    text_rank_summarizer.train()
+    summariser_text_rank.train()
 
-    summarizers = (
-        ("NaiveSummarizer", naive_summarizer),
-        ("TextRankSummarizer", text_rank_summarizer),
-    )
-
-    for name, summarizer in summarizers:
-        print(f"\n{name}:")
-        summary = summarizer.summarize(min(5, len(graph)))
-        print(summary)
-        assert summary
+    for index, algorithm in enumerate(
+        (summariser_naive, summariser_text_rank),
+        1,
+    ):
+        result = algorithm.summarize(5)
+        print(f"{index}. Summary:")
+        print(result)
+        assert result
 
 
 if __name__ == "__main__":
