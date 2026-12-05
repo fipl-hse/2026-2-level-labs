@@ -449,13 +449,21 @@ class TextGraph:
         """
         if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
+
         if vertex1 == vertex2:
             raise TextGraphError("Cannot add an edge from a vertex to itself")
+
         self._add_vertex(vertex1)
         self._add_vertex(vertex2)
+
+        score = calculate_similarity(
+            vertex1.get_encoded(),
+            vertex2.get_encoded(),
+        )
+
         first_index = self._vertices.index(vertex1)
         second_index = self._vertices.index(vertex2)
-        score = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
+
         self._matrix[first_index][second_index] = score
         self._matrix[second_index][first_index] = score
 
@@ -717,8 +725,6 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         vertices = self._graph.get_vertices()
 
-        vertices = self._graph.get_vertices()
-
         if not isinstance(vertex, Sentence) or vertex not in vertices:
             raise IncorrectArgumentError("Incorrect vertex")
 
@@ -745,10 +751,14 @@ class TextRankSummarizer(NaiveSummarizer):
         score_sum = 0.0
 
         for incidental_vertex in incidental_vertices:
-            degree = self._graph.calculate_inout_score(incidental_vertex)
+            inout_score = self._graph.calculate_inout_score(
+                incidental_vertex
+            )
 
-            if degree > 0:
-                score_sum += current_scores[incidental_vertex] / degree
+            if inout_score > 0:
+                score_sum += (
+                    current_scores[incidental_vertex] / inout_score
+                )
 
         self._scores[vertex] = (
             (1 - self._damping_factor)
@@ -764,9 +774,8 @@ class TextRankSummarizer(NaiveSummarizer):
         if not vertices:
             raise TextGraphError("Graph is empty")
 
-        initial_score = 1.0 / len(vertices)
         self._scores = {
-            vertex: initial_score for vertex in vertices
+            vertex: 1.0 for vertex in vertices
         }
 
         for iteration in range(self._max_iter):
@@ -780,7 +789,8 @@ class TextRankSummarizer(NaiveSummarizer):
                     if (
                         other_vertex != vertex
                         and self._graph.get_similarity_score(
-                            vertex, other_vertex
+                            vertex,
+                            other_vertex,
                         ) > 0
                     )
                 )
