@@ -13,7 +13,6 @@ Summarize text using TextRank algorithm
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 import re
-
 from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
