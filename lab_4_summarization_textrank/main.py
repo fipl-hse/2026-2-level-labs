@@ -66,7 +66,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, Sentence):
-            return False
+            raise IncorrectArgumentError("Incorrect input value")
 
         return (self._text == other._text and self._position == other._position)
 
@@ -174,11 +174,12 @@ class SentencePreprocessor:
         """
         if (not isinstance(stop_words, Sequence)
             or isinstance(stop_words, str)
-            or not all(isinstance(word, str) for word in stop_words)
-            or (not isinstance(punctuation, Sequence)
+            or not all(isinstance(word, str) for word in stop_words)):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if (not isinstance(punctuation, Sequence)
             or isinstance(punctuation, str)
-            or not all(isinstance(symbol, str) for symbol in punctuation))
-            ):
+            or not all(isinstance(symbol, str) for symbol in punctuation)):
             raise IncorrectArgumentError("Incorrect input value")
 
         self._stop_words = tuple(stop_words)
@@ -627,7 +628,7 @@ class NaiveSummarizer:
             raise IncorrectArgumentError("Incorrect input value")
 
         sentences = self._get_top_n_sentences(n_sentences)
-        sentences = sorted(sentences, key=lambda sentence: sentence.get_position())
+        sentences = tuple(sorted(sentences, key=lambda sentence: sentence.get_position()))
 
         return "\n".join(sentence.get_text() for sentence in sentences)
 

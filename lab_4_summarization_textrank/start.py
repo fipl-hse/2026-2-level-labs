@@ -5,10 +5,10 @@ TextRank summarizer starter
 # pylint:disable=unused-variable, unused-import, duplicate-code
 
 from lab_4_summarization_textrank.main import (
-        SentencePreprocessor,
-        SentenceEncoder,
-        TextGraph,
         NaiveSummarizer,
+        SentenceEncoder,
+        SentencePreprocessor,
+        TextGraph,
     )
 
 
