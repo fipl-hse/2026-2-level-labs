@@ -7,11 +7,11 @@ TextRank summarizer starter
 import string
 
 from lab_4_summarization_textrank.main import (
-    SentencePreprocessor,
+    NaiveSummarizer,
     SentenceEncoder,
+    SentencePreprocessor,
     TextGraph,
     TextRankSummarizer,
-    NaiveSummarizer,
 )
 
 

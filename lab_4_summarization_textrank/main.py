@@ -120,16 +120,6 @@ class Sentence:
         """
         return self._preprocessed
 
-    def get_position(self) -> int:
-        """
-        Returns the position of the sentence in the text.
-
-        Returns:
-            int: Position of the sentence.
-        """
-        return self._position
-
-
     def get_text(self) -> str:
         """
         Returns the text of the sentence.
@@ -146,11 +136,7 @@ class Sentence:
         Args:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
-        if(
-        not isinstance(encoded_sentence, (list, tuple))
-        or not all(
-        isinstance(token, int) for token in encoded_sentence)
-        ):
+        if not isinstance(encoded_sentence, (list, tuple)):
             raise IncorrectArgumentError
 
         self._encoded = encoded_sentence
@@ -163,7 +149,7 @@ class Sentence:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
         if(
-        not isinstance(preprocessed_sentence, Sequence)
+        not isinstance(preprocessed_sentence, (list, tuple))
         or not all(
             isinstance(token, str) for token in preprocessed_sentence)
         ):
@@ -532,10 +518,10 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(sentences)):
-            for j in range(i + 1, len(sentences)):
-                if sentences[i] != sentences[j]:
-                    self._add_edge(sentences[i], sentences[j])
+        for i, sentence in enumerate(sentences):
+            for other_sentence in sentences[i + 1:]:
+                if sentence != other_sentence:
+                    self._add_edge(sentence, other_sentence)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -585,7 +571,7 @@ class TextGraph:
         index1 = self._vertices.index(vertex1)
         index2 = self._vertices.index(vertex2)
 
-        return self._matrix[index1][index2]
+        return float(self._matrix[index1][index2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -605,9 +591,9 @@ class TextGraph:
 
         scores = []
 
-        for i in range(len(self._vertices)):
+        for i, vertex in enumerate(self._vertices):
             score = sum(self._matrix[i])
-            scores.append((self._vertices[i], score))
+            scores.append((vertex, score))
 
         scores.sort(key=lambda item: item[1], reverse=True)
 
