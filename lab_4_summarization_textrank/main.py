@@ -443,10 +443,15 @@ class TextGraph:
         _check_sequence(sentences, Sentence)
         if len(sentences) == 0:
             raise IncorrectArgumentError('Incorrect input value')
+
+        for sentence in sentences:
+            self._add_vertex(sentence)
+
         for index1, sentence1 in enumerate(sentences):
             for sentence2 in sentences[index1 + 1:]:
                 if sentence1 != sentence2:
                     self._add_edge(sentence1, sentence2)
+
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
         Calculates the number of vertices similar to the specified vertex.
