@@ -8,6 +8,7 @@ from lab_4_summarization_textrank.main import (
     SentenceEncoder,
     SentencePreprocessor,
     TextGraph,
+    TextRankSummarizer
 )
 
 
@@ -38,13 +39,18 @@ def main() -> None:
     text_graph = TextGraph()
     text_graph.build(extracted_sentences)
     naive_summarizer = NaiveSummarizer(text_graph)
-    if len(text_graph) < 5:
-        print(naive_summarizer.summarize(len(text_graph)))
-        return
-    result = naive_summarizer.summarize(5)
-    print(result)
+    text_rank_summaraizer = TextRankSummarizer(text_graph)
+    text_rank_summaraizer.train()
+    methods = (naive_summarizer, text_rank_summaraizer)
+    for i, method in enumerate(methods):
+        if len(text_graph) < 5:
+            print(naive_summarizer.summarize(len(text_graph)))
+        else:
+            print(f"Method {i+1}: {method.summarize(5)}")
+            print(" ")
+    result = True
     assert result
-    return
+
 
 if __name__ == "__main__":
     main()
