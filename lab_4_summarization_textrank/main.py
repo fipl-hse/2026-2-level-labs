@@ -400,8 +400,6 @@ class SentenceEncoder:
 
         for sentence in sentences:
             self._learn_indices(sentence.get_preprocessed())
-
-        for sentence in sentences:
             encoded = tuple(
                 self._word2id[token]
                 for token in sentence.get_preprocessed()
