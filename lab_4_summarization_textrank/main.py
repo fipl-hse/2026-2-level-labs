@@ -282,9 +282,11 @@ class SentencePreprocessor:
         position = 0
         endings = ".!?"
 
-        for char in normalized_text:
+        for index, char in enumerate(normalized_text):
             current.append(char)
-            if char in endings:
+            is_last = index == len(normalized_text) - 1
+            next_is_space = not is_last and normalized_text[index + 1] == " "
+            if char in endings and (is_last or next_is_space):
                 chunk = "".join(current).strip()
                 if chunk:
                     sentences.append(Sentence(chunk, position))
@@ -296,6 +298,7 @@ class SentencePreprocessor:
             sentences.append(Sentence(tail, position))
 
         return tuple(sentences)
+
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
         Splits the provided text into sentences and preprocesses them.
@@ -684,7 +687,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
-        return len(self._graph)
+        return len(self._scores)
 
     def __str__(self) -> str:
         """
@@ -781,9 +784,6 @@ class TextRankSummarizer(NaiveSummarizer):
         vertices = self._graph.get_vertices()
         self._scores = {vertex: 1.0 for vertex in vertices}
 
-        if not vertices or self._max_iter <= 0:
-            return
-
         for _ in range(self._max_iter):
             prev_scores = self._scores.copy()
 
@@ -796,8 +796,6 @@ class TextRankSummarizer(NaiveSummarizer):
                 ]
                 self._update_vertex_score(vertex, incidental_vertices, prev_scores)
 
-            diff_sum = sum(
-                abs(self._scores[v] - prev_scores[v]) for v in vertices
-            )
+            diff_sum = sum(abs(self._scores[v] - prev_scores[v]) for v in vertices)
             if diff_sum <= self._convergence_threshold:
                 break
