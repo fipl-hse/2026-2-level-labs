@@ -735,13 +735,16 @@ class TextRankSummarizer(NaiveSummarizer):
             if neighbor == vertex:
                 continue
 
-            out_total = sum(
-                self._graph.get_similarity_score(neighbor, other)
-                for other in all_vertices
-            )
+            edge = self._graph.get_similarity_score(neighbor, vertex)
+            if edge == 0.0:
+                continue
 
-            if out_total > 0:
-                edge = self._graph.get_similarity_score(neighbor, vertex)
+            out_total = 0.0
+            for other in all_vertices:
+                if other != neighbor:
+                    out_total += self._graph.get_similarity_score(neighbor, other)
+
+            if out_total > 0.0:
                 total += (edge / out_total) * current_scores[neighbor]
 
         self._scores[vertex] = (1 - self._damping_factor) + self._damping_factor * total
@@ -750,10 +753,10 @@ class TextRankSummarizer(NaiveSummarizer):
         Iteratively calculates significance scores for all vertices until convergence.
         """
         vertices = self._graph.get_vertices()
-        self._scores = {vertex: 1.0 for vertex in vertices}
-
         if not vertices or self._max_iter <= 0:
             return
+
+        self._scores = {vertex: 1.0 for vertex in vertices}
 
         for _ in range(self._max_iter):
             prev_scores = self._scores.copy()
