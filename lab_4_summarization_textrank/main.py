@@ -269,7 +269,7 @@ class SentencePreprocessor:
             for i in range(len(temp_text) - 2):
                 if temp_text[i] == p and temp_text[i+1] == ' ' and temp_text[i+2].isupper():
                     temp_text = temp_text[:i+1] + '|' + temp_text[i+2:]
-        return [s.strip() for s in temp_text.split('|') if s.strip]
+        return tuple(s.strip() for s in temp_text.split('|') if s.strip())
     
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
