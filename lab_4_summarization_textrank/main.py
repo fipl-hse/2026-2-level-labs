@@ -66,7 +66,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, Sentence):
-            return False
+            raise IncorrectArgumentError("Incorrect input value")
         return self._text == other._text and self._position == other._position
 
     def __hash__(self) -> int:
@@ -213,7 +213,8 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if not isinstance(sentences, Sequence) or isinstance(sentences, str):
+        if (not isinstance(sentences, Sequence) or isinstance(sentences, str) or
+                not all(isinstance(s, Sentence) for s in sentences)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -229,7 +230,8 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
-        if not isinstance(tokens, Sequence) or isinstance(tokens, str):
+        if (not isinstance(tokens, Sequence) or isinstance(tokens, str) or
+                not all(isinstance(t, str) for t in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
         return tuple(token for token in tokens if token not in self._stop_words)
 
@@ -323,7 +325,8 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
-        if not isinstance(tokens, Sequence) or isinstance(tokens, str):
+        if (not isinstance(tokens, Sequence) or isinstance(tokens, str) or
+                not all(isinstance(t, str) for t in tokens)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for token in tokens:
@@ -339,7 +342,8 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
-        if not isinstance(sentences, Sequence) or isinstance(sentences, str):
+        if (not isinstance(sentences, Sequence) or isinstance(sentences, str) or
+                not all(isinstance(s, Sentence) for s in sentences)):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -417,6 +421,8 @@ class TextGraph:
             vertex1 (Sentence): First vertex.
             vertex2 (Sentence): Second vertex.
         """
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
         if vertex1 == vertex2:
             raise TextGraphError("Cannot add a loop (edge to itself)")
 
@@ -438,6 +444,8 @@ class TextGraph:
         Args:
             vertex (Sentence): Vertex to add to the graph.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
         if vertex not in self._vertices:
             self._vertices.append(vertex)
             for row in self._matrix:
@@ -451,7 +459,8 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if not isinstance(sentences, Sequence) or isinstance(sentences, str) or not sentences:
+        if (not isinstance(sentences, Sequence) or isinstance(sentences, str) or
+                not all(isinstance(s, Sentence) for s in sentences) or not sentences):
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -521,7 +530,7 @@ class TextGraph:
         """
         if not self._vertices:
             raise TextGraphError("Cannot get top sentences from an empty graph")
-        if not isinstance(n, int):
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         scores = [sum(row) for row in self._matrix]
@@ -547,6 +556,8 @@ class NaiveSummarizer:
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        if not isinstance(graph, TextGraph):
+            raise IncorrectArgumentError("Incorrect input value")
         self._graph = graph
 
     def __str__(self) -> str:
@@ -568,6 +579,8 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
         return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
@@ -580,6 +593,9 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
+        if not isinstance(n_sentences, int) or isinstance(n_sentences, bool) or n_sentences <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
+
         top_sentences = self._get_top_n_sentences(n_sentences)
 
         top_sentences_sorted = sorted(top_sentences, key=lambda s: s.get_position())
