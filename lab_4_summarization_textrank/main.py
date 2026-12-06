@@ -13,9 +13,8 @@ Summarize text using TextRank algorithm
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 import re
-from typing import Sequence
 from itertools import combinations
-
+from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -56,8 +55,8 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed: PreprocessedSentence = ()
+        self._encoded: EncodedSentence = ()
 
 
     def __eq__(self, other: object) -> bool:
@@ -184,7 +183,7 @@ class SentencePreprocessor:
             if not isinstance(stop_word, str):
                 raise IncorrectArgumentError("Incorrect input value")
         if not isinstance(punctuation, Sequence):
-                raise IncorrectArgumentError("Incorrect input value")
+            raise IncorrectArgumentError("Incorrect input value")
         for punct in punctuation:
             if not isinstance(punct, str):
                 raise IncorrectArgumentError("Incorrect input value")
@@ -435,8 +434,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = []
-        self._matrix = []
+        self._vertices: list[Sentence] = []
+        self._matrix: list[list[float]] = []
 
 
     def __len__(self) -> int:
