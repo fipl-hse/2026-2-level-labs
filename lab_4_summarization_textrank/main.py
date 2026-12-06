@@ -14,6 +14,8 @@ Summarize text using TextRank algorithm
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 import re
 from typing import Sequence
+from itertools import combinations
+
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -180,7 +182,7 @@ class SentencePreprocessor:
             raise IncorrectArgumentError("Incorrect input value")
         for stop_word in stop_words:
             if not isinstance(stop_word, str):
-                        raise IncorrectArgumentError("Incorrect input value")
+                raise IncorrectArgumentError("Incorrect input value")
         if not isinstance(punctuation, Sequence):
                 raise IncorrectArgumentError("Incorrect input value")
         for punct in punctuation:
@@ -198,7 +200,11 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
-        return f"SentencePreprocessor(stop_words={len(self._stop_words)}, punctuation={len(self._punctuation)})"
+        return (
+            f"SentencePreprocessor(stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
+        )
+
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -511,12 +517,9 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(sentences)):
-            for j in range(i + 1, len(sentences)):
-                vertex1 = sentences[i]
-                vertex2 = sentences[j]
-                if vertex1 != vertex2:
-                    self._add_edge(vertex1, vertex2)
+        for vertex1, vertex2 in combinations(sentences, 2):
+            if vertex1 != vertex2:
+                self._add_edge(vertex1, vertex2)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
