@@ -4,11 +4,8 @@ TextRank summarizer starter
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
 from lab_4_summarization_textrank.main import (
-    NaiveSummarizer,
     SentenceEncoder,
     SentencePreprocessor,
-    TextGraph,
-    TextRankSummarizer
 )
 
 
@@ -28,27 +25,15 @@ def main() -> None:
         stop_words = tuple(text_file.read().split("\n"))
     
 
-    sentence_processor = SentencePreprocessor(stop_words, (".", "!", "?"))
-    extracted_sentences = sentence_processor.get_sentences(text)
-
-    sentence_encoder = SentenceEncoder()
-    sentence_encoder.encode_sentences(extracted_sentences)
-    for sentence in extracted_sentences:
+    preprocessor = SentencePreprocessor(stop_words, (",", ".", "!", "?"))
+    sentences = preprocessor.get_sentences(text)
+    encoder = SentenceEncoder()
+    encoder.encode_sentences(sentences)
+    for sentence in sentences:
         print(sentence.get_text())
         print(sentence.get_encoded())
-    text_graph = TextGraph()
-    text_graph.build(extracted_sentences)
-    naive_summarizer = NaiveSummarizer(text_graph)
-    text_rank_summaraizer = TextRankSummarizer(text_graph)
-    text_rank_summaraizer.train()
-    methods = (naive_summarizer, text_rank_summaraizer)
-    for i, method in enumerate(methods):
-        if len(text_graph) < 5:
-            print(naive_summarizer.summarize(len(text_graph)))
-        else:
-            print(f"Method {i+1}: {method.summarize(5)}")
-            print(" ")
-    result = True
+    print(encoder)
+    result = sentence
     assert result
 
 
