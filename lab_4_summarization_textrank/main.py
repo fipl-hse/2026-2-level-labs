@@ -605,6 +605,7 @@ class NaiveSummarizer:
         """
         if not isinstance(graph, TextGraph):
             raise IncorrectArgumentError("Incorrect input value")
+
         self._graph = graph
     def __str__(self) -> str:
         """
@@ -613,6 +614,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
+
         return f"NaiveSummarizer(graph={self._graph})"
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -626,6 +628,7 @@ class NaiveSummarizer:
         """
         if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
+
 
         return self._graph.get_top_n_sentences(n)
     def summarize(self, n_sentences: int) -> str:
@@ -647,7 +650,9 @@ class NaiveSummarizer:
 
         top_sentences = self._get_top_n_sentences(n_sentences)
         ordered_sentences = sorted(top_sentences, key=lambda s: s.get_position())
+
         return "\n".join(s.get_text() for s in ordered_sentences)
+
 class TextRankSummarizer(NaiveSummarizer):
     """
     TextRank algorithm for text summarization.
@@ -730,20 +735,27 @@ class TextRankSummarizer(NaiveSummarizer):
             incidental_vertices (Sequence[Sentence]): Vertices related to the sentence.
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
-        if (
-            not isinstance(vertex, Sentence)
-            or not isinstance(incidental_vertices, Sequence)
-            or isinstance(incidental_vertices, (str, bytes))
-            or not all(isinstance(item, Sentence) for item in incidental_vertices)
-            or not isinstance(current_scores, dict)
-            or not current_scores
-            or not all(
-                isinstance(key, Sentence)
-                and isinstance(val, (int, float))
-                and not isinstance(val, bool)
-                for key, val in current_scores.items()
-            )
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if not isinstance(incidental_vertices, Sequence) or isinstance(
+            incidental_vertices, (str, bytes)
         ):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if not all(isinstance(item, Sentence) for item in incidental_vertices):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if not isinstance(current_scores, dict) or not current_scores:
+            raise IncorrectArgumentError("Incorrect input value")
+
+        valid_scores = all(
+            isinstance(key, Sentence)
+            and isinstance(val, (int, float))
+            and not isinstance(val, bool)
+            for key, val in current_scores.items()
+        )
+        if not valid_scores:
             raise IncorrectArgumentError("Incorrect input value")
 
         graph_vertices = self._graph.get_vertices()
