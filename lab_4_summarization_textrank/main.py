@@ -10,7 +10,7 @@ Summarize text using TextRank algorithm
 
    Type alias representing a preprocessed sentence as a tuple of strings.
 """
-import re
+
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
@@ -156,6 +156,7 @@ class Sentence:
             and all(isinstance(word, str) for word in preprocessed_sentence)
         ):
             raise IncorrectArgumentError("Incorrect input value")
+        self._preprocessed = preprocessed_sentence
 
 
 class SentencePreprocessor:
@@ -263,14 +264,13 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
-        if not isinstance(text, str):
-            raise IncorrectArgumentError("Incorrect input value")
-
-        text = " ".join(text.split())
-        sentences = re.split(r"(?<=[.!?]) (?=[A-ZА-ЯЁ])", text)
-
-        return tuple(Sentence(sentence, i) for i, sentence in enumerate(sentences))
-
+        temp_text = text + " " 
+        for p in ".!?":
+            for i in range(len(temp_text) - 2):
+                if temp_text[i] == p and temp_text[i+1] == ' ' and temp_text[i+2].isupper():
+                    temp_text = temp_text[:i+1] + '|' + temp_text[i+2:]
+        return [s.strip() for s in temp_text.split('|') if s.strip]
+    
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
         Splits the provided text into sentences and preprocesses them.
