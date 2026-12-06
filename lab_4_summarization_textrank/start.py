@@ -3,7 +3,12 @@ TextRank summarizer starter
 """
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
-from lab_4_summarization_textrank.main import SentenceEncoder, SentencePreprocessor
+from lab_4_summarization_textrank.main import (
+    SentenceEncoder,
+    SentencePreprocessor,
+    TextGraph,
+    NaiveSummarizer,
+)
 
 PUNCTUATION = ('.', ',', '!', '?', ':', ';', '—', '–', '-', '«', '»', '(', ')', '"', '…')
 
@@ -27,6 +32,14 @@ def main() -> None:
 
     encoder = SentenceEncoder()
     encoder.encode_sentences(sentences)
+
+    text_graph = TextGraph()
+    text_graph.build(sentences)
+
+    summarizer = NaiveSummarizer(text_graph)
+    n_sentences = min(5, len(text_graph))
+    summary = summarizer.summarize(n_sentences)
+    print(summary)
 
     result = all(isinstance(sentence.get_encoded(), tuple) for sentence in sentences)
     assert result
