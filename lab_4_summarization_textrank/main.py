@@ -70,7 +70,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, Sentence):
-            return False
+            raise IncorrectArgumentError("Incorrect input value")
 
         return self._text == other._text and self._position == other._position
 
@@ -151,7 +151,8 @@ class Sentence:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
         if (
-            not all(isinstance(token, str) for token in preprocessed_sentence)
+            not isinstance(preprocessed_sentence, Sequence)
+            or not all(isinstance(token, str) for token in preprocessed_sentence)
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -193,8 +194,8 @@ class SentencePreprocessor:
             str: String representation of the preprocessor.
         """
         return (
-            f"SentencePreprocessor(stop_words={len(self._stop_words)},"
-            f"punctuation={len(self._punctuation)}"
+            f"SentencePreprocessor(stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
         )
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
@@ -546,7 +547,7 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest similarity score sum.
         """
-        if not isinstance(n, int):
+        if not isinstance(n, int) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
         if not self._vertices:
             raise TextGraphError("The graph is empty")
@@ -589,7 +590,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
-        return f"NaiveSummarizer(graph={self._graph}"
+        return f"NaiveSummarizer(graph={self._graph})"
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -601,7 +602,7 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
-        if not isinstance(n, int):
+        if not isinstance(n, int) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         return self._graph.get_top_n_sentences(n)
@@ -616,7 +617,7 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
-        if not isinstance(n_sentences, int):
+        if not isinstance(n_sentences, int) or n_sentences <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         top_sentences = self._get_top_n_sentences(n_sentences)
