@@ -14,18 +14,14 @@ Summarize text using TextRank algorithm
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
 
-
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
-
 
 class IncorrectArgumentError(ValueError):
     """Raised when a provided input has an invalid type or value."""
 
-
 class TextGraphError(IncorrectArgumentError):
     """Raised when an invalid graph operation or vertex lookup occurs."""
-
 
 class Sentence:
     """
@@ -69,7 +65,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, Sentence):
-            return False
+            raise IncorrectArgumentError("Incorrect input value")
         return (
             self._text == other.get_text()
             and self._position == other.get_position()
@@ -158,7 +154,6 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._preprocessed = tuple(preprocessed_sentence)
 
-
 class SentencePreprocessor:
     """
     Class for sentence preprocessing.
@@ -167,7 +162,6 @@ class SentencePreprocessor:
         _stop_words (Sequence[str]): Insignificant words to remove from tokens.
         _punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
     """
-
 
     def __init__(self, stop_words: Sequence[str], punctuation: Sequence[str]) -> None:
         """
@@ -181,7 +175,11 @@ class SentencePreprocessor:
             not isinstance(stop_words, Sequence)
             or isinstance(stop_words, str)
             or not all(isinstance(word, str) for word in stop_words)
-            or not isinstance(punctuation, Sequence)
+        ):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if (
+            not isinstance(punctuation, Sequence)
             or isinstance(punctuation, str)
             or not all(isinstance(symbol, str) for symbol in punctuation)
         ):
@@ -348,7 +346,7 @@ class SentenceEncoder:
         Returns:
             str: String representation of the encoder.
         """
-        return f"SentenceEncoder(vocab_size={len(self._word2id)}, last={self.last})"
+        return f"SentenceEncoder(vocabulary_size={len(self._word2id)})"
 
     def _learn_indices(self, tokens: Sequence[str]) -> None:
         """
@@ -461,18 +459,21 @@ class TextGraph:
         if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
-        if vertex1 not in self._vertices or vertex2 not in self._vertices:
-            raise TextGraphError("Vertex is not in the graph")
+        if vertex1 == vertex2:
+            raise TextGraphError("Loop edge is not allowed")
+
+        if vertex1 not in self._vertices:
+            self._add_vertex(vertex1)
+        if vertex2 not in self._vertices:
+            self._add_vertex(vertex2)
 
         idx1 = self._vertices.index(vertex1)
         idx2 = self._vertices.index(vertex2)
-
 
         score = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
 
         self._matrix[idx1][idx2] = score
         self._matrix[idx2][idx1] = score
-
     def _add_vertex(self, vertex: Sentence) -> None:
         """
         Adds a vertex and extends the matrix without computing similarity scores.
@@ -506,7 +507,7 @@ class TextGraph:
             raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
-            if not sentence.get_encoded():
+            if not isinstance(sentence.get_encoded(), Sequence):
                 raise IncorrectArgumentError("Incorrect input value")
 
         for sentence in sentences:
@@ -563,7 +564,7 @@ class TextGraph:
 
         idx1 = self._vertices.index(vertex1)
         idx2 = self._vertices.index(vertex2)
-        return self._matrix[idx1][idx2]
+        return float(self._matrix[idx1][idx2])
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest sum of similarity scores.
@@ -646,8 +647,7 @@ class NaiveSummarizer:
 
         top_sentences = self._get_top_n_sentences(n_sentences)
         ordered_sentences = sorted(top_sentences, key=lambda s: s.get_position())
-        return " ".join(s.get_text() for s in ordered_sentences)
-
+        return "\n".join(s.get_text() for s in ordered_sentences)
 class TextRankSummarizer(NaiveSummarizer):
     """
     TextRank algorithm for text summarization.
@@ -690,10 +690,10 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         return (
             f"TextRankSummarizer("
+            f"graph={self._graph}, "
             f"damping_factor={self._damping_factor}, "
             f"convergence_threshold={self._convergence_threshold}, "
-            f"max_iter={self._max_iter}, "
-            f"scores={self._scores})"
+            f"max_iter={self._max_iter})"
         )
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
