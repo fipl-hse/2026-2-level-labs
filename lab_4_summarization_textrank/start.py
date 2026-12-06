@@ -4,7 +4,7 @@ TextRank summarizer starter
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
 
-from lab_4_summarization_textrank.main import SentenceEncoder, SentencePreprocessor
+from lab_4_summarization_textrank.main import NaiveSummarizer, SentencePreprocessor, TextGraph
 
 
 def main() -> None:
@@ -21,15 +21,17 @@ def main() -> None:
         "lab_4_summarization_textrank/assets/stop_words.txt", "r", encoding="utf-8"
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
+
     preproc = SentencePreprocessor(stop_words, (".", "!", "?"))
-    result = preproc.get_sentences(text)
-    sentence_encoder = SentenceEncoder()
-    sentence_encoder.encode_sentences(result)
+    sentences = preproc.get_sentences(text)
 
-    for sentence in result:
-        print(sentence.get_text())
-        print(sentence.get_encoded())
+    graph = TextGraph()
+    graph.build(sentences)
 
+    naive_summarizer = NaiveSummarizer(graph)
+    result = naive_summarizer.summarize(min(5, len(graph)))
+
+    print(result)
     assert result
 
 
