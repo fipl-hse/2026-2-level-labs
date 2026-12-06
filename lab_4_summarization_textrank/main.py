@@ -135,7 +135,7 @@ class Sentence:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
         if not isinstance(encoded_sentence, tuple):
-            raise IncorrectArgumentError('Incorrect argument!')
+            raise IncorrectArgumentError('Incorrect argument!' )
         if not all(isinstance(token,int) for token in encoded_sentence):
             raise IncorrectArgumentError ("Incorrect argument!")
 
