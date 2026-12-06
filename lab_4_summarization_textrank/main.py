@@ -185,7 +185,10 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
-        return f"SentencePreprocessor(stop_words={len(self._stop_words)}, punctuation={len(self._punctuation)})"
+        return (
+            f"SentencePreprocessor(stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
+        )
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -463,13 +466,10 @@ class TextGraph:
                 not all(isinstance(s, Sentence) for s in sentences) or not sentences):
             raise IncorrectArgumentError("Incorrect input value")
 
-        for sentence in sentences:
-            self._add_vertex(sentence)
-
-        for i in range(len(sentences)):
-            for j in range(i + 1, len(sentences)):
-                if sentences[i] != sentences[j]:
-                    self._add_edge(sentences[i], sentences[j])
+        for index1, sentence1 in enumerate(sentences):
+            for sentence2 in sentences[index1 + 1:]:
+                if sentence1 != sentence2:
+                    self._add_edge(sentence1, sentence2)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
