@@ -3,6 +3,13 @@ TextRank summarizer starter
 """
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
+from lab_4_summarization_textrank.main import (
+    NaiveSummarizer,
+    SentenceEncoder,
+    SentencePreprocessor,
+    TextGraph,
+    TextRankSummarizer,
+)
 
 
 def main() -> None:
@@ -19,7 +26,26 @@ def main() -> None:
         "lab_4_summarization_textrank/assets/stop_words.txt", "r", encoding="utf-8"
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
-    result = None
+
+    punctuation = tuple("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+    preprocessor = SentencePreprocessor(stop_words=stop_words, punctuation=punctuation)
+    sentences = preprocessor.get_sentences(text)
+
+    encoder = SentenceEncoder()
+    encoder.encode_sentences(sentences)
+
+    graph = TextGraph()
+    graph.build(sentences)
+
+    naive_summarizer = NaiveSummarizer(graph)
+    naive_n = min(5, len(graph)) if len(graph) > 0 else 0
+    if naive_n > 0:
+        print(naive_summarizer.summarize(naive_n))
+
+    text_rank = TextRankSummarizer(graph)
+    text_rank.train()
+    rank_n = min(10, len(graph)) if len(graph) > 0 else 0
+    result = text_rank.summarize(rank_n) if rank_n > 0 else None
     assert result
 
 

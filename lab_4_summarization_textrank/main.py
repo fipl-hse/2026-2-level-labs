@@ -671,6 +671,7 @@ class TextRankSummarizer(NaiveSummarizer):
         self._convergence_threshold = 0.0001
         self._max_iter = 50
         self._scores = {}
+
     def __len__(self) -> int:
         """
         Returns the number of vertices in the graph.
@@ -694,6 +695,7 @@ class TextRankSummarizer(NaiveSummarizer):
             f"max_iter={self._max_iter}, "
             f"scores={self._scores})"
         )
+
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
         Returns the top n sentences with the highest significance scores.
@@ -704,7 +706,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
-        if not isinstance(n, int) or n <= 0:
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
         sorted_vertices = sorted(
@@ -729,31 +731,37 @@ class TextRankSummarizer(NaiveSummarizer):
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
         all_vertices = self._graph.get_vertices()
-        total = 0.0
+        out_totals = {
+            other: sum(
+                self._graph.get_similarity_score(other, target)
+                for target in all_vertices
+                if target != other
+            )
+            for other in all_vertices
+        }
 
+        total = 0.0
         for neighbor in incidental_vertices:
             if neighbor == vertex:
                 continue
 
-            edge = self._graph.get_similarity_score(neighbor, vertex)
-            if edge == 0.0:
+            out_total = out_totals.get(neighbor, 0.0)
+            if out_total <= 0.0:
                 continue
 
-            out_total = 0.0
-            for other in all_vertices:
-                if other != neighbor:
-                    out_total += self._graph.get_similarity_score(neighbor, other)
-
-            if out_total > 0.0:
+            edge = self._graph.get_similarity_score(neighbor, vertex)
+            if edge > 0.0:
                 total += (edge / out_total) * current_scores[neighbor]
 
-        self._scores[vertex] = (1 - self._damping_factor) + self._damping_factor * total
+        self._scores[vertex] = (1.0 - self._damping_factor) + self._damping_factor * total
+
     def train(self) -> None:
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
         vertices = self._graph.get_vertices()
         if not vertices or self._max_iter <= 0:
+            self._scores = {}
             return
 
         self._scores = {vertex: 1.0 for vertex in vertices}
@@ -767,9 +775,5 @@ class TextRankSummarizer(NaiveSummarizer):
             max_diff = max(
                 abs(self._scores[v] - prev_scores[v]) for v in vertices
             )
-
             if max_diff < self._convergence_threshold:
                 break
-
-
-
