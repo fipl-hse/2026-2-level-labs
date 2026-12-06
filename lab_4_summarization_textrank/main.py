@@ -295,7 +295,7 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
-         _check_sequence(tokens, str)
+        _check_sequence(tokens, str)
         for token in tokens:
             if token not in self._word2id:
                 self.last += 1
