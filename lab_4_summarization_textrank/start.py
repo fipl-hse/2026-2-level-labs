@@ -39,25 +39,27 @@ def main() -> None:
     encoder = SentenceEncoder()
     encoder.encode_sentences(sentences)
 
-    for sentence in sentences[:3]:
-        print(sentence)
-        print(f"  Предобработанные токены: {sentence.get_preprocessed()}")
-        print(f"  Закодированные ID:       {sentence.get_encoded()}")
-        print()
-
     graph = TextGraph()
     graph.build(sentences)
-
-    print(f"Граф построен: {graph}")
+    print(f"Граф построен: {graph}\n")
 
     naive_summarizer = NaiveSummarizer(graph)
 
-    summary = naive_summarizer.summarize(5)
+    text_rank_summarizer = TextRankSummarizer(graph)
+    text_rank_summarizer.train()  # Обязательно обучаем!
 
-    print("\nКРАТКОЕ СОДЕРЖАНИЕ (NaiveSummarizer)")
-    print(summary)
+    summarizers = (naive_summarizer, text_rank_summarizer)
 
-    result = summary
+    result = ""
+
+    for summarizer in summarizers:
+        print(f"=== РАБОТАЕТ {summarizer.__class__.__name__} ===")
+
+        summary = summarizer.summarize(5)
+        print(summary)
+        print("-" * 50 + "\n")
+
+        result = summary
     assert result
 
 
