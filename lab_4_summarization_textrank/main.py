@@ -199,7 +199,7 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-         _check_sequence(sentences, Sentence)
+        _check_sequence(sentences, Sentence)
         for sentence in sentences:
             sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
 
