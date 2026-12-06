@@ -264,7 +264,7 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
-        temp_text = text + " " 
+        temp_text = text + " "
         for p in ".!?":
             for i in range(len(temp_text) - 2):
                 if temp_text[i] == p and temp_text[i+1] == ' ' and temp_text[i+2].isupper():
