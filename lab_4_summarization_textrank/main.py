@@ -231,11 +231,13 @@ class SentencePreprocessor:
             and all(isinstance(sentence, Sentence) for sentence in sentences)
         ):
             raise IncorrectArgumentError("Incorrect input value")
-
+        processed = []
         for sentence in sentences:
             tokens = self.preprocess_text(sentence.get_text())
             sentence.set_preprocessed(tokens)
-
+            processed.append(sentence)
+        return tuple(processed)
+    
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
         Removes stop words from a sequence of tokens.
@@ -269,7 +271,7 @@ class SentencePreprocessor:
             for i in range(len(temp_text) - 2):
                 if temp_text[i] == p and temp_text[i+1] == ' ' and temp_text[i+2].isupper():
                     temp_text = temp_text[:i+1] + '|' + temp_text[i+2:]
-        return tuple(s.strip() for s in temp_text.split('|') if s.strip())
+        return tuple(Sentence(s.strip()) for s in temp_text.split('|') if s.strip())
     
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
