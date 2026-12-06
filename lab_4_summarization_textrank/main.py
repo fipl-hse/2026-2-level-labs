@@ -12,6 +12,7 @@ Summarize text using TextRank algorithm
 """
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
+import re
 from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
@@ -291,23 +292,15 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError("Incorrect input value")
 
-        text = ' '.join(text.split())
+        normalized_text = re.sub(r"\s+", " ", text).strip()
+        raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-ZА-ЯЁ])", normalized_text)
 
-        current_sentence = ''
-        sentences = []
-        i = 0
-
-        while i < len(text):
-            current_sentence += text[i]
-            i += 1
-            if (i + 1) < len(text) and text[i + 1].isupper() and text[i].isspace():
-                sentences.append(Sentence(current_sentence.strip(), len(sentences)))
-                current_sentence = ''
-
-        if current_sentence:
-            sentences.append(Sentence(current_sentence.strip(), len(sentences)))
-
-        return tuple(sentences)
+        return tuple(
+            Sentence(sentence, position)
+            for position, sentence in enumerate(
+                s for s in raw_sentences if s
+            )
+        )
 
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
@@ -674,14 +667,10 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
-        if not isinstance(n, int) or n <= 0:
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             raise IncorrectArgumentError("Incorrect input value")
 
-        vertices = self._graph.get_vertices()
-        score = self._graph.calculate_inout_score
-        sorted_vertices = sorted(vertices, key=score, reverse=True)
-
-        return tuple(sorted_vertices[:n])
+        return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
         """
