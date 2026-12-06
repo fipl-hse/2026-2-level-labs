@@ -545,7 +545,7 @@ class TextGraph:
         index_1 = self._vertices.index(vertex1)
         index_2 = self._vertices.index(vertex2)
 
-        return self._matrix[index_1][index_2]
+        return float(self._matrix[index_1][index_2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
