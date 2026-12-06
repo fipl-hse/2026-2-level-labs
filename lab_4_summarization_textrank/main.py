@@ -646,12 +646,10 @@ class TextRankSummarizer(NaiveSummarizer):
             str: String representation of the TextRank summarizer.
         """
         return (
-            f"TextRankSummarizer(\n"
-            f"   graph={self._graph},\n"
-            f"   damping_factor={self._damping_factor},\n"
-            f"   convergence_threshold={self._convergence_threshold},\n"
-            f"   max_iter={self._max_iter}\n"
-            f")"
+            f"TextRankSummarizer(graph={self._graph}, "
+            f"damping_factor={self._damping_factor}, "
+            f"convergence_threshold={self._convergence_threshold}, "
+            f"max_iter={self._max_iter})"
         )
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
@@ -688,6 +686,11 @@ class TextRankSummarizer(NaiveSummarizer):
             incidental_vertices (Sequence[Sentence]): Vertices related to the sentence.
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Incorrect input value")
+        if (not isinstance(incidental_vertices, Sequence) or isinstance(incidental_vertices, str) or
+                not all(isinstance(v, Sentence) for v in incidental_vertices)):
+            raise IncorrectArgumentError("Incorrect input value")
         if not isinstance(current_scores, dict) or not current_scores:
             raise IncorrectArgumentError("Incorrect input value")
 
