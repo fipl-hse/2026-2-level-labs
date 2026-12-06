@@ -12,8 +12,8 @@ Summarize text using TextRank algorithm
 """
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
-from typing import Sequence
 import re
+from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -48,9 +48,9 @@ class Sentence:
         """
 
         if not isinstance(text,str):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
         if not isinstance(position,int):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         self._text = text
         self._position = position
@@ -135,9 +135,9 @@ class Sentence:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
         if not isinstance(encoded_sentence, tuple):
-            raise IncorrectArgumentError('error')
+            raise IncorrectArgumentError('Incorrect argument!')
         if not all(isinstance(token,int) for token in encoded_sentence):
-            raise IncorrectArgumentError ("error")
+            raise IncorrectArgumentError ("Incorrect argument!")
 
         self._encoded = encoded_sentence
 
@@ -150,9 +150,9 @@ class Sentence:
         """
 
         if not isinstance(preprocessed_sentence, tuple):
-            raise IncorrectArgumentError('error')
+            raise IncorrectArgumentError('Incorrect argument!')
         if not all(isinstance(token,str) for token in preprocessed_sentence):
-            raise IncorrectArgumentError ("error")
+            raise IncorrectArgumentError ("Incorrect argument!")
 
         self._preprocessed = preprocessed_sentence
 
@@ -177,9 +177,9 @@ class SentencePreprocessor:
         """
 
         if not isinstance (stop_words, Sequence) or not all(isinstance(word,str) for word in stop_words):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
         if not isinstance (punctuation, Sequence) or not all(isinstance(punc,str) for punc in punctuation):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
         self._stop_words = stop_words
         self._punctuation = punctuation
 
@@ -204,7 +204,7 @@ class SentencePreprocessor:
             tuple[str, ...]: Clean lowercase tokens.
         """
         if not isinstance(text,str):
-            raise(IncorrectArgumentError("error"))
+            raise(IncorrectArgumentError("Incorrect argument!"))
 
         clean_text = text.lower()
 
@@ -223,7 +223,7 @@ class SentencePreprocessor:
         """
 
         if not isinstance(sentences,Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         for sentence in sentences:
             preprocessed_s = self.preprocess_text(sentence.get_text())
@@ -241,7 +241,7 @@ class SentencePreprocessor:
         """
 
         if not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
         return tuple(token for token in tokens if not token in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
@@ -255,7 +255,7 @@ class SentencePreprocessor:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
         if not isinstance(text,str):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         text = " ".join(text.split())
 
@@ -276,7 +276,7 @@ class SentencePreprocessor:
         """
 
         if not isinstance(text,str):
-            raise IncorrectArgumentError('error')
+            raise IncorrectArgumentError('Incorrect argument!')
 
         sentences = self._split_by_sentence(text)
         self._preprocess_sentences(sentences)
@@ -295,7 +295,7 @@ class SentencePreprocessor:
         """
 
         if not isinstance(text,str):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         preprocessed = self._clean_and_tokenize(text)
         preprocessed = self._remove_stop_words(preprocessed)
@@ -342,7 +342,7 @@ class SentenceEncoder:
         """
 
         if not isinstance(tokens,Sequence) or not all(isinstance(token,str) for token in tokens):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         for token in tokens:
             if token not in self._word2id:
@@ -359,7 +359,7 @@ class SentenceEncoder:
         """
 
         if not isinstance(sentences, Sequence) or not all(isinstance(sentence,Sentence) for sentence in sentences):
-            raise IncorrectArgumentError("error")
+            raise IncorrectArgumentError("Incorrect argument!")
 
         for sentence in sentences:
             tokens = sentence.get_preprocessed()
