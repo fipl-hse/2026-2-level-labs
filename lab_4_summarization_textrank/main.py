@@ -270,34 +270,26 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
-        if not isinstance(text, str) or not text:
+        if not isinstance(text, str) or not text.strip():
             raise IncorrectArgumentError("Incorrect input value")
 
         normalized_text = " ".join(text.split())
-        if not normalized_text:
-            raise IncorrectArgumentError("Incorrect input value")
 
-        sentences = []
-        current = []
-        position = 0
-        endings = ".!?"
+        chunks = []
+        start = 0
+        for index in range(len(normalized_text) - 2):
+            if (
+                normalized_text[index] in ".!?"
+                and normalized_text[index + 1] == " "
+                and normalized_text[index + 2].isupper()
+            ):
+                chunks.append(normalized_text[start:index + 1])
+                start = index + 2
+        chunks.append(normalized_text[start:])
 
-        for index, char in enumerate(normalized_text):
-            current.append(char)
-            is_last = index == len(normalized_text) - 1
-            next_is_space = not is_last and normalized_text[index + 1] == " "
-            if char in endings and (is_last or next_is_space):
-                chunk = "".join(current).strip()
-                if chunk:
-                    sentences.append(Sentence(chunk, position))
-                    position += 1
-                current = []
-
-        tail = "".join(current).strip()
-        if tail:
-            sentences.append(Sentence(tail, position))
-
-        return tuple(sentences)
+        return tuple(
+            Sentence(chunk, position) for position, chunk in enumerate(chunks)
+        )
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -341,7 +333,7 @@ class SentenceEncoder:
         """
         self._word2id = {}
         self._id2word = {}
-        self.last = 1000
+        self.last = 999
     def __str__(self) -> str:
         """
         Returns a string representation of the encoder.
@@ -367,9 +359,10 @@ class SentenceEncoder:
 
         for token in tokens:
             if token not in self._word2id:
+                self.last += 1
                 self._word2id[token] = self.last
                 self._id2word[self.last] = token
-                self.last += 1
+
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -687,7 +680,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
-        return len(self._scores)
+        return len(self._graph)
 
     def __str__(self) -> str:
         """
