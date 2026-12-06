@@ -354,7 +354,7 @@ class SentenceEncoder:
         """
         self._word2id = {}
         self._id2word = {}
-        self.last = -1
+        self.last = 999
 
     def __str__(self) -> str:
         """
