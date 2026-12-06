@@ -677,7 +677,7 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
-        return len(self._scores)
+        return len(self._graph)
 
 
     def __str__(self) -> str:
