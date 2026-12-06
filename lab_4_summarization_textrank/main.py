@@ -284,7 +284,7 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError("Incorrect input value")
         sentences = self._split_by_sentence(text)
-        self._preprocess_sentences(sentences)
+        sentences = self._preprocess_sentences(sentences)
         return sentences
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
