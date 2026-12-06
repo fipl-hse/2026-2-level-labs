@@ -51,8 +51,8 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed = tuple('')
+        self._encoded = tuple(0 for _ in ())
 
     def __eq__(self, other: object) -> bool:
         """
@@ -372,7 +372,7 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     intersection = len(set1.intersection(set2))
     union = len(set1.union(set2))
 
-    return intersection / union
+    return float(intersection / union) if union > 0 else 0.0
 
 
 class TextGraph:
@@ -389,7 +389,7 @@ class TextGraph:
         Initializes an empty similarity graph.
         """
         self._vertices = []
-        self._matrix = []
+        self._matrix = [[0.0]][:0]
 
     def __len__(self) -> int:
         """
@@ -507,7 +507,7 @@ class TextGraph:
 
         idx1 = self._vertices.index(vertex1)
         idx2 = self._vertices.index(vertex2)
-        return self._matrix[idx1][idx2]
+        return float(self._matrix[idx1][idx2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
