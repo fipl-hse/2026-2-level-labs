@@ -25,8 +25,7 @@ def main() -> None:
         "lab_4_summarization_textrank/assets/stop_words.txt", "r", encoding="utf-8"
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
-    result = None
-    assert result
+    
 
     sentence_processor = SentencePreprocessor(stop_words, (".", "!", "?"))
     extracted_sentences = sentence_processor.get_sentences(text)
