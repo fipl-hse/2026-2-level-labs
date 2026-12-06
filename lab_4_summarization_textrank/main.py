@@ -104,8 +104,7 @@ class Sentence:
         Returns:
             int: Position of the sentence.
         """
-
-
+        return self._position
 
     def get_preprocessed(self) -> PreprocessedSentence:
         """
@@ -115,17 +114,6 @@ class Sentence:
             PreprocessedSentence: Preprocessed sequence of tokens.
         """
         return self._preprocessed
-
-
-    def get_position(self) -> int:
-        """
-        Returns the position of the sentence in the text.
-
-        Returns:
-            int: Position of the sentence.
-        """
-        return self._position
-
 
     def get_text(self) -> str:
         """
@@ -225,9 +213,7 @@ class SentencePreprocessor:
         for symbol in self._punctuation:
             text = text.replace(symbol, "")
 
-        text = text.lower()
-
-        return tuple(text.split())
+        return tuple(text.lower().split())
 
     def _preprocess_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -440,6 +426,7 @@ class TextGraph:
         Returns:
             int: Number of vertices.
         """
+        return len(self._vertices)
 
     def __str__(self) -> str:
         """
@@ -448,6 +435,7 @@ class TextGraph:
         Returns:
             str: Description of the graph.
         """
+        return f"TextGraph(vertices={len(self)})"
 
     def _add_edge(self, vertex1: Sentence, vertex2: Sentence) -> None:
         """
@@ -592,6 +580,10 @@ class NaiveSummarizer:
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        if not isinstance(graph, TextGraph):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        self._graph = graph
 
     def __str__(self) -> str:
         """
@@ -600,6 +592,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
+        return f"NaiveSummarizer(graph={self._graph})"
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -611,6 +604,12 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if (not isinstance(n, int)
+        or isinstance(n, bool)
+        or n <= 0):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
         """
@@ -622,6 +621,15 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
+        if (not isinstance(n_sentences, int)
+        or isinstance(n_sentences, bool)
+        or n_sentences <= 0):
+            raise IncorrectArgumentError("Incorrect input value")
+
+        sentences = self._get_top_n_sentences(n_sentences)
+        sentences = sorted(sentences, key=lambda sentence: sentence.get_position())
+
+        return "\n".join(sentence.get_text() for sentence in sentences)
 
 
 class TextRankSummarizer(NaiveSummarizer):
