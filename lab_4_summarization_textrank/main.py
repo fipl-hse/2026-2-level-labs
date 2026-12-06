@@ -26,6 +26,29 @@ class TextGraphError(IncorrectArgumentError):
     """Raised when an invalid graph operation or vertex lookup occurs."""
 
 
+def _check_sequence(value: Sequence, element_type: type, allow_string: bool = True) -> None:
+    """
+    Checks that value is a sequence of elements of the given type.
+
+    Args:
+        value (Sequence): Sequence to check.
+        element_type (type): Expected type of elements.
+        allow_string (bool): Whether a plain string counts as a valid sequence.
+
+    Raises:
+        IncorrectArgumentError: If the check fails.
+    """
+    if isinstance(value, bool) or not isinstance(value, (list, tuple)):
+        raise IncorrectArgumentError('Incorrect input value')
+    if isinstance(value, str) and not allow_string:
+        raise IncorrectArgumentError('Incorrect input value')
+    for element in value:
+        if element_type is int and isinstance(element, bool):
+            raise IncorrectArgumentError('Incorrect input value')
+        if not isinstance(element, element_type):
+            raise IncorrectArgumentError('Incorrect input value')
+
+
 class Sentence:
     """
     An abstraction over a real-world sentence.
