@@ -434,8 +434,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = list()
-        self._matrix = list()
+        self._vertices = []
+        self._matrix = []
 
 
     def __len__(self) -> int:
@@ -557,7 +557,7 @@ class TextGraph:
         idx1 = self._vertices.index(vertex1)
         idx2 = self._vertices.index(vertex2)
 
-        return self._matrix[idx1][idx2]
+        return float(self._matrix[idx1][idx2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
