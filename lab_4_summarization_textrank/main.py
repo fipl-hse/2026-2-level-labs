@@ -262,12 +262,35 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
-        temp_text = text + " "
-        for p in ".!?":
-            for i in range(len(temp_text) - 2):
-                if temp_text[i] == p and temp_text[i+1] == ' ' and temp_text[i+2].isupper():
-                    temp_text = temp_text[:i+1] + '|' + temp_text[i+2:]
-        return tuple(Sentence(s.strip()) for s in temp_text.split('|') if s.strip())
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        if not text:
+            raise IncorrectArgumentError
+
+        text = text.replace('\n', ' ')
+        text = ' '.join(text.split())
+        start = 0
+        sentences = []
+
+        for i in range(len(text) - 2):
+            char = text[i]
+            if char in ".!?":
+                if text[i + 1] == " " and text[i + 2].isupper():
+                    sentence_from_text = text[start:i + 1].strip()
+                    if sentence_from_text:
+                       sentences.append(sentence_from_text)
+                       start = i + 2
+
+        last_sentence = text[start:].strip()
+
+        if last_sentence:
+            sentences.append(last_sentence)
+
+        return tuple(
+        Sentence(text=s, position=i)
+        for i, s in enumerate(sentences)
+    )
     
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
