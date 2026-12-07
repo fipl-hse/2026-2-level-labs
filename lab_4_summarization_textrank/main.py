@@ -226,17 +226,13 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if not (
-            isinstance(sentences, tuple)
-            and all(isinstance(sentence, Sentence) for sentence in sentences)
-        ):
-            raise IncorrectArgumentError("Incorrect input value")
-        processed = []
+        if not isinstance(sentences,Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
+            raise IncorrectArgumentError("Incorrect argument!")
+
         for sentence in sentences:
-            tokens = self.preprocess_text(sentence.get_text())
-            sentence.set_preprocessed(tokens)
-            processed.append(sentence)
-        return tuple(processed)
+            preprocessed_s = self.preprocess_text(sentence.get_text())
+            sentence.set_preprocessed(preprocessed_s)
+
     
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -283,11 +279,14 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
-        if not isinstance(text, str):
-            raise IncorrectArgumentError("Incorrect input value")
+        if not isinstance(text,str):
+            raise IncorrectArgumentError('Incorrect argument!')
+
         sentences = self._split_by_sentence(text)
-        sentences = self._preprocess_sentences(sentences)
+        self._preprocess_sentences(sentences)
+
         return sentences
+
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
@@ -319,6 +318,9 @@ class SentenceEncoder:
         """
         Initializes the sentence encoder.
         """
+        self._word2id = {}
+        self._id2word = {}
+        self.last = 999
 
     def __str__(self) -> str:
         """
@@ -327,6 +329,7 @@ class SentenceEncoder:
         Returns:
             str: String representation of the encoder.
         """
+        return f"SentenceEncoder(vocabulary_size={len(self._word2id)})"
 
     def _learn_indices(self, tokens: Sequence[str]) -> None:
         """
@@ -335,6 +338,14 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
+        if not isinstance(tokens,Sequence) or not all(isinstance(token,str) for token in tokens):
+            raise IncorrectArgumentError("Incorrect argument!")
+
+        for token in tokens:
+            if token not in self._word2id:
+                self.last += 1
+                self._word2id[token] = self.last
+                self._id2word[self.last] = token
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -343,6 +354,14 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
+        if not isinstance(sentences, Sequence) or not all(isinstance(sentence,Sentence) for sentence in sentences):
+            raise IncorrectArgumentError("Incorrect argument!")
+
+        for sentence in sentences:
+            tokens = sentence.get_preprocessed()
+            self._learn_indices(tokens)
+            encoded = tuple(self._word2id[token] for token in tokens)
+            sentence.set_encoded(encoded)
 
 
 def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
