@@ -46,14 +46,14 @@ def main() -> None:
     naive_summarizer = NaiveSummarizer(graph)
 
     text_rank_summarizer = TextRankSummarizer(graph)
-    text_rank_summarizer.train()  # Обязательно обучаем!
+    text_rank_summarizer.train()
 
     summarizers = (naive_summarizer, text_rank_summarizer)
 
     result = ""
 
     for summarizer in summarizers:
-        print(f"=== РАБОТАЕТ {summarizer.__class__.__name__} ===")
+        print(f"{summarizer.__class__.__name__}")
 
         summary = summarizer.summarize(5)
         print(summary)
