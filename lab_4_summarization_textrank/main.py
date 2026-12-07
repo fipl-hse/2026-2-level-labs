@@ -55,8 +55,8 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._position = position
 
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed = tuple[str, ...]
+        self._encoded = tuple[str, ...]
 
     def __eq__(self, other: object) -> bool:
         """
@@ -407,8 +407,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = list()
-        self._matrix = list()
+        self._vertices = [Sentence]
+        self._matrix = list[list[folat]]
 
     def __len__(self) -> int:
         """
@@ -657,7 +657,7 @@ class TextRankSummarizer(NaiveSummarizer):
         _scores (dict[Sentence, float]): Significance scores for each vertex.
     """
 
-    def __init__(self, graph: TextGraph) -> None:
+    def __init__(self, graph: TextGraph, max_iter) -> None:
         """
         Initializes a TextRank summarizer with a similarity graph.
 
@@ -667,7 +667,7 @@ class TextRankSummarizer(NaiveSummarizer):
         super().__init__(graph)
         self._damping_factor = 0.85
         self._convergence_threshold = 0.0001
-        self._max_iter = 50
+        self.max_iter = max_iter
         self._scores = {}
 
     def __len__(self) -> int:
@@ -678,7 +678,6 @@ class TextRankSummarizer(NaiveSummarizer):
             int: Number of vertices in the graph.
         """
         return len(self._graph)
-
 
     def __str__(self) -> str:
         """
