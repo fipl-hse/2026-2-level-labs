@@ -37,15 +37,20 @@ def main() -> None:
     graph = TextGraph()
     graph.build(sentences)
 
-    naive_summarizer = NaiveSummarizer(graph)
-    naive_n = min(5, len(graph)) if len(graph) > 0 else 0
-    if naive_n > 0:
-        print(naive_summarizer.summarize(naive_n))
+    n_sentences = min(5, len(graph))
 
     text_rank = TextRankSummarizer(graph)
     text_rank.train()
-    rank_n = min(10, len(graph)) if len(graph) > 0 else 0
-    result = text_rank.summarize(rank_n) if rank_n > 0 else None
+
+    summarizers = (NaiveSummarizer(graph), text_rank)
+    result = ""
+    for summarizer in summarizers:
+        print(summarizer)
+        result = summarizer.summarize(n_sentences)
+        print(result)
+        print()
+
+
     assert result
 
 
