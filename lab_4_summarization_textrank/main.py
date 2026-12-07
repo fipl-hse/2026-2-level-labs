@@ -55,8 +55,8 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._position = position
 
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed = PreprocessedSentence()
+        self._encoded = EncodedSentence()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -141,8 +141,7 @@ class Sentence:
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
-        self._encoded = tuple(encoded_sentence)
-
+        self._encoded = encoded_sentence
     def set_preprocessed(self, preprocessed_sentence: PreprocessedSentence) -> None:
         """
         Sets the preprocessed representation of the sentence.
@@ -156,7 +155,7 @@ class Sentence:
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
-        self._preprocessed = tuple(preprocessed_sentence)
+        self._preprocessed = preprocessed_sentence
 
 class SentencePreprocessor:
     """
