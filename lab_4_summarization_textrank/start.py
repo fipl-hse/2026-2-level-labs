@@ -52,17 +52,16 @@ def main() -> None:
     text_rank_summaraizer = TextRankSummarizer(text_graph)
     text_rank_summaraizer.train()
 
-    methods = (naive_summarizer, text_rank_summaraizer)
+    result = (naive_summarizer, text_rank_summaraizer)
 
-    for i, method in enumerate(methods):
+    for i, method in enumerate(result):
         if len(text_graph) < 5:
             print(method.summarize(len(text_graph)))
 
         else:
-            print(f"Method {method}: {method.summarize(5)}")
+            print(f"Method {method}: {method.summarize(5)}\n\n")
             print(" ")
 
-    result = True
     assert result
 
 if __name__ == "__main__":
