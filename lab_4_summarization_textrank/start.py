@@ -31,8 +31,8 @@ def main() -> None:
     encoder.encode_sentences(sentences)
 
     for sentence in sentences:
-        print(sentence.get_text())
-        print(sentence.get_encoded())
+        print(f"Sentence: {sentence.get_text()}")
+        print(f"Encoded: {sentence.get_encoded()}")
     print(encoder)
     result = sentences
 
