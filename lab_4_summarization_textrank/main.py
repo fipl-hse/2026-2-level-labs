@@ -55,8 +55,8 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._position = position
 
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed: PreprocessedSentence = ()
+        self._encoded: EncodedSentence = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -557,7 +557,7 @@ class TextGraph:
         idx_v1 = self._vertices.index(vertex1)
         idx_v2 = self._vertices.index(vertex2)
 
-        return self._matrix[idx_v1][idx_v2]
+        return float(self._matrix[idx_v1][idx_v2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
