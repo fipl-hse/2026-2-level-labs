@@ -34,9 +34,15 @@ def main() -> None:
     sentence_encoder = SentenceEncoder()
     sentence_encoder.encode_sentences(extracted_sentences)
 
+    num_of_senteces = 0
+
     for sentence in extracted_sentences:
-        print(sentence.get_text())
-        print(sentence.get_encoded())
+        num_of_senteces += 1
+
+    print(
+        f"Number of sentences in text = {num_of_senteces}\n"
+        f"Number of deifferent words in text: {str(sentence_encoder)}"
+        )
 
     text_graph = TextGraph()
     text_graph.build(extracted_sentences)
@@ -53,7 +59,7 @@ def main() -> None:
             print(method.summarize(len(text_graph)))
 
         else:
-            print(f"Method {i+1}: {method.summarize(5)}")
+            print(f"Method {method}: {method.summarize(5)}")
             print(" ")
 
     result = True

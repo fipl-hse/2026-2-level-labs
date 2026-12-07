@@ -55,8 +55,8 @@ class Sentence:
             raise IncorrectArgumentError("Incorrect input value")
         self._position = position
 
-        self._preprocessed: PreprocessedSentence = ()
-        self._encoded: EncodedSentence = ()
+        self._preprocessed = ()
+        self._encoded = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -407,8 +407,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices: list[Sentence] = []
-        self._matrix: list[list[float]] = []
+        self._vertices = list()
+        self._matrix = list()
 
     def __len__(self) -> int:
         """
