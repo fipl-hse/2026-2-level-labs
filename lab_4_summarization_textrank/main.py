@@ -407,7 +407,7 @@ class TextGraph:
         Initializes an empty similarity graph.
         """
         self._vertices = []
-        self._matrix: list[list[float]] = []
+        self._matrix = []
 
     def __len__(self) -> int:
         """
