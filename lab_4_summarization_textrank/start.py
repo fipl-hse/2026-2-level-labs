@@ -34,9 +34,9 @@ def main() -> None:
     encoder.encode_sentences(sentences)
 
     if sentences:
-        print(f"Первое предложение: {sentences[0]}")
-        print(f"Его коды: {sentences[0].get_encoded()}")
-        print(f"Его токены: {sentences[0].get_preprocessed()}")
+        print(f"First sentence: {sentences[0]}")
+        print(f"IDs: {sentences[0].get_encoded()}")
+        print(f"Its tokens: {sentences[0].get_preprocessed()}")
     graph = TextGraph()
     graph.build(sentences)
 

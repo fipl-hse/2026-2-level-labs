@@ -434,8 +434,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices: list[Sentence] = []
-        self._matrix: list[list[float]] = []
+        self._vertices = list()
+        self._matrix = list()
 
 
     def __len__(self) -> int:
