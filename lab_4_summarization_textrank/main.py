@@ -660,7 +660,7 @@ class TextRankSummarizer(NaiveSummarizer):
         self._damping_factor = 0.85
         self._convergence_threshold = 0.0001
         self._max_iter = 50
-        self._scores: dict[Sentence, float] = {}
+        self._scores = {}
 
     def __len__(self) -> int:
         """
