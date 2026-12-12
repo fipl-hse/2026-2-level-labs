@@ -712,6 +712,12 @@ class TextRankSummarizer(NaiveSummarizer):
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        super().__init__(graph)
+        self._damping_factor = 0.85
+        self._convergence_threshold = 0.0001
+        self._max_iter = 50
+        self._scores = {}
+
 
     def __len__(self) -> int:
         """
@@ -720,6 +726,8 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             int: Number of vertices in the graph.
         """
+        return len(self._scores)
+
 
     def __str__(self) -> str:
         """
@@ -728,6 +736,14 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             str: String representation of the TextRank summarizer.
         """
+        return (
+            f"TextRankSummarizer("
+            f"graph={self._graph}, "
+            f"damping_factor={self._damping_factor}, "
+            f"convergence_threshold={self._convergence_threshold}, "
+            f"max_iter={self._max_iter})"
+        )
+
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -739,6 +755,23 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or n <= 0:
+            raise IncorrectArgumentError("Incorrect input value")
+
+        if not self._scores:
+            raise TextGraphError("Scores have not been calculated")
+
+        sorted_sentences = sorted(
+            self._scores.items(),
+            key=lambda item: item[1],
+            reverse=True
+        )
+
+        return tuple(
+            sentence
+            for sentence, score in sorted_sentences[:n]
+        )
+
 
     def _update_vertex_score(
         self,
@@ -754,8 +787,66 @@ class TextRankSummarizer(NaiveSummarizer):
             incidental_vertices (Sequence[Sentence]): Vertices related to the sentence.
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
+        if(
+        not isinstance(vertex, Sentence)
+        or not isinstance(incidental_vertices, Sequence)
+        or not all(isinstance(incidental_vertex, Sentence)
+                   for incidental_vertex in incidental_vertices)
+        ):
+            raise IncorrectArgumentError
+        if(
+        not isinstance(current_scores, dict)
+        or not current_scores
+        or not all(isinstance(key, Sentence) for key in current_scores)
+        or not all(isinstance(value, (int, float))
+        for value in current_scores.values())
+        ):
+            raise IncorrectArgumentError
+
+        score = 0.0
+
+        for neighbor in incidental_vertices:
+            inout_score = self._graph.calculate_inout_score(neighbor)
+
+            if inout_score > 0:
+                score += current_scores[neighbor] / inout_score
+
+        new_score = (1 - self._damping_factor) + self._damping_factor * score
+        self._scores[vertex] = new_score
+
 
     def train(self) -> None:
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
+        vertices = self._graph.get_vertices()
+
+        if not vertices:
+            raise TextGraphError("Graph is empty")
+
+        self._scores = {
+            vertex: 1.0 / len(vertices)
+            for vertex in vertices
+        }
+
+        for _ in range(self._max_iter):
+            current_scores = self._scores.copy()
+            for vertex in vertices:
+                incidental_vertices = tuple(
+                    neighbor
+                    for neighbor in vertices
+                    if self._graph.get_similarity_score(
+                        vertex, neighbor
+                    ) > 0
+                )
+                self._update_vertex_score(
+                    vertex, incidental_vertices, current_scores
+                )
+                difference = max(
+                    abs(
+                        self._scores[vertex] - current_scores[vertex]
+                    )
+                    for vertex in vertices
+                )
+                if difference < self._convergence_threshold:
+                    break
