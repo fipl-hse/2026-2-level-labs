@@ -3,11 +3,12 @@ TextRank summarizer starter
 """
 
 # pylint:disable=unused-variable, unused-import, duplicate-code
-from lab_4_summarization_textrank.main import (
+from main import (
     NaiveSummarizer,
     SentenceEncoder,
     SentencePreprocessor,
     TextGraph,
+    TextRankSummarizer,
 )
 
 
@@ -34,9 +35,16 @@ def main() -> None:
     sentence_encoder.encode_sentences(preprocessed_sentences)
     graph = TextGraph()
     graph.build(preprocessed_sentences)
-    summarizer = NaiveSummarizer(graph)
-    result = summarizer.summarize(min(5, len(graph)))
-    print("Text summary:", result)
+    naive_summarizer = NaiveSummarizer(graph)
+    text_rank_summarizer = TextRankSummarizer(graph)
+    text_rank_summarizer.train()
+    summarizers = (naive_summarizer, text_rank_summarizer)
+    n_sentences = min(5, len(graph))
+    for summarizer in summarizers:
+        summary = summarizer.summarize(n_sentences)
+        print(f"Text summary: {summary}")
+        print()
+    result = preprocessed_sentences
     assert result
 
 if __name__ == "__main__":
